@@ -4086,12 +4086,20 @@ impl Setting {
             }
             Setting::UnderlayInset => p.underlay_inset_mm() != q.underlay_inset_mm(),
             Setting::UnderlayLen => {
-                let default = if kind == Kind::Satin {
-                    defaults::SATIN_UNDERLAY_LEN_MM
+                if p.underlay_len.is_none() && q.underlay_len.is_none() {
+                    false
                 } else {
-                    defaults::FILL_UNDERLAY_LEN_MM
-                };
-                p.underlay_len_mm(default) != q.underlay_len_mm(default)
+                    let default_for = |pr: &Params| match kind {
+                        Kind::Satin => defaults::SATIN_UNDERLAY_LEN_MM,
+                        Kind::Fill
+                            if pr.fill_underlay_for(f) == zigzag::params::fill_underlay::WALK =>
+                        {
+                            defaults::FILL_WALK_LEN_MM
+                        }
+                        _ => defaults::FILL_UNDERLAY_LEN_MM,
+                    };
+                    p.underlay_len_mm(default_for(p)) != q.underlay_len_mm(default_for(q))
+                }
             }
             Setting::UnderlayAngle => p.underlay_angle_deg() != q.underlay_angle_deg(),
             Setting::Border => both(&filled) && p.is_border() != q.is_border(),
@@ -6876,6 +6884,30 @@ pub(crate) mod tests {
         ] {
             assert!(Mixed::of(&shape(p), &[&shape(&q)], &f).settings.is_empty(), "{q:?}");
         }
+        let walk = Params {
+            fill_underlay: Some(zigzag::params::fill_underlay::WALK),
+            ..fill.clone()
+        };
+        assert!(
+            Mixed::of(
+                &shape(&walk),
+                &[&shape(&Params { underlay_len: Some(2.0), ..walk.clone() })],
+                &f,
+            )
+            .settings
+            .is_empty(),
+            "automatic Edge walk matches explicit 2 mm length"
+        );
+        assert_eq!(
+            Mixed::of(
+                &shape(&walk),
+                &[&shape(&Params { underlay_len: Some(3.0), ..walk.clone() })],
+                &f,
+            )
+            .settings,
+            [S::UnderlayLen],
+            "automatic Edge walk differs from explicit 3 mm length"
+        );
     }
 
     #[test]

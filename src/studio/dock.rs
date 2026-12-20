@@ -9660,8 +9660,8 @@ mod tests {
             assert!(has_slider(&h, "Zigzag gap"));
             h.state_mut().ed.doc.shapes[0].params.satin_underlay = Some(underlay::CENTER);
             h.run_steps(6);
+            assert!(has_slider(&h, "Length"));
             assert!(!has_slider(&h, "Inset") && !has_slider(&h, "Zigzag gap"));
-            assert!(h.query_by_role_and_label(Role::Button, "Underlay").is_none());
         }
     }
 
