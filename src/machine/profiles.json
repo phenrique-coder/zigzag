@@ -228,6 +228,18 @@
       "tested": true
     },
     {
+      "id": "brother-bp2100",
+      "brand": "Brother",
+      "name": "Brother Innov-is BP2100",
+      "hoops": ["180x300", "130x180", "100x100", "60x20"],
+      "default_hoop": "180x300",
+      "spm": 1050,
+      "format": "pes",
+      "link": "brother-usb",
+      "source": "Brother's Innov-is BP2100 operation manual: 180 × 300 mm max embroidery field in PES or DST, by USB flash drive or USB cable (no Wireless LAN); frames of 180 × 300, 130 × 180, 100 × 100 and 60 × 20 mm, up to 1,050 spm. Verified on a Brother Innov-is BP2100 with a PES design exported from ZigZag.",
+      "tested": true
+    },
+    {
       "id": "brother-luminaire-xp1",
       "brand": "Brother",
       "name": "Brother Luminaire XP1",

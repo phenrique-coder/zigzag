@@ -393,7 +393,12 @@ mod tests {
             .collect();
         assert_eq!(
             tested,
-            ["brother-skitch", "brother-innov-is-f580", "brother-bp1530l"]
+            [
+                "brother-skitch",
+                "brother-innov-is-f580",
+                "brother-bp1530l",
+                "brother-bp2100",
+            ]
         );
     }
 
