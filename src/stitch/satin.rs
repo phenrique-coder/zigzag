@@ -1098,13 +1098,25 @@ fn underlay_and_top(r: &Rails, p: &SatinParams) -> (Polyline, bool, Top) {
         (a + (b - a).norm() * d, b + (a - b).norm() * d)
     };
 
-    let underlay_step = p.run_len.min(3.0).max(0.5);
+    // Preserve direct rail sampling at or below the stock 2.5 mm length so
+    // satin lettering column evaluation stays unchanged; for longer lengths,
+    // sample finely and follow curves with `stitch_along` so tight curves
+    // never cut across holes.
+    let follow_curves = p.run_len > crate::params::defaults::SATIN_UNDERLAY_LEN_MM * 10.0;
+    let underlay_step = if follow_curves { 3.0 } else { p.run_len };
+    let stitch_pass = |pts: Polyline| {
+        if follow_curves {
+            crate::geom::stitch_along(&pts, p.run_len, crate::stitch::stroke::RUN_TOLERANCE)
+        } else {
+            pts
+        }
+    };
     if p.underlay & underlay::CENTER != 0 {
         let curve: Polyline = pairs(r, underlay_step)
             .into_iter()
             .map(|(a, b)| a.lerp(b, 0.5))
             .collect();
-        let mut pass = crate::geom::stitch_along(&curve, p.run_len, crate::stitch::stroke::RUN_TOLERANCE);
+        let mut pass = stitch_pass(curve);
         if at_end {
             pass.reverse();
         }
@@ -1116,10 +1128,8 @@ fn underlay_and_top(r: &Rails, p: &SatinParams) -> (Polyline, bool, Top) {
             .into_iter()
             .map(|(a, b)| inset(a, b))
             .collect();
-        let side_a: Polyline = ps.iter().map(|q| q.0).collect();
-        let side_b: Polyline = ps.iter().map(|q| q.1).collect();
-        let side_a = crate::geom::stitch_along(&side_a, p.run_len, crate::stitch::stroke::RUN_TOLERANCE);
-        let side_b = crate::geom::stitch_along(&side_b, p.run_len, crate::stitch::stroke::RUN_TOLERANCE);
+        let side_a = stitch_pass(ps.iter().map(|q| q.0).collect());
+        let side_b = stitch_pass(ps.iter().map(|q| q.1).collect());
         // Out along one side and back along the other: ends where it started.
         if at_end {
             out.extend(side_a.iter().rev());
