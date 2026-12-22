@@ -5346,6 +5346,22 @@ msgstr "Wyeksportowano limity do {file}."
 msgid "Couldn't write {file}: {error}."
 msgstr "Nie można zapisać {file}: {error}."
 
+#: src/studio/chrome.rs
+msgid "Minimize Window"
+msgstr "Minimalizuj okno"
+
+#: src/studio/chrome.rs
+msgid "Restore Window"
+msgstr "Przywróć okno"
+
+#: src/studio/chrome.rs
+msgid "Maximize Window"
+msgstr "Maksymalizuj okno"
+
+#: src/studio/chrome.rs
+msgid "Close Window"
+msgstr "Zamknij okno"
+
 #: src/studio/chrome.rs src/studio/guide/workflows.rs src/studio/satin_guides.rs src/studio/stitch_edit.rs
 msgid "Virtual Divisions"
 msgstr "Wirtualne podziały"

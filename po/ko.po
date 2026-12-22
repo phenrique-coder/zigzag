@@ -5200,6 +5200,22 @@ msgstr "제한을 내보냄: {file}."
 msgid "Couldn't write {file}: {error}."
 msgstr "{file}을(를) 기록할 수 없습니다: {error}."
 
+#: src/studio/chrome.rs
+msgid "Minimize Window"
+msgstr "창 최소화"
+
+#: src/studio/chrome.rs
+msgid "Restore Window"
+msgstr "창 이전 크기로 복원"
+
+#: src/studio/chrome.rs
+msgid "Maximize Window"
+msgstr "창 최대화"
+
+#: src/studio/chrome.rs
+msgid "Close Window"
+msgstr "창 닫기"
+
 #: src/studio/chrome.rs src/studio/guide/workflows.rs src/studio/satin_guides.rs src/studio/stitch_edit.rs
 msgid "Virtual Divisions"
 msgstr "가상 분할"

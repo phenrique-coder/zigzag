@@ -5271,6 +5271,22 @@ msgstr "Eksporterede grænserne til {file}."
 msgid "Couldn't write {file}: {error}."
 msgstr "Kunne ikke skrive {file}: {error}."
 
+#: src/studio/chrome.rs
+msgid "Minimize Window"
+msgstr "Minimer vindue"
+
+#: src/studio/chrome.rs
+msgid "Restore Window"
+msgstr "Gendan vindue"
+
+#: src/studio/chrome.rs
+msgid "Maximize Window"
+msgstr "Maksimer vindue"
+
+#: src/studio/chrome.rs
+msgid "Close Window"
+msgstr "Luk vindue"
+
 #: src/studio/chrome.rs src/studio/guide/workflows.rs src/studio/satin_guides.rs src/studio/stitch_edit.rs
 msgid "Virtual Divisions"
 msgstr "Virtuelle delinger"

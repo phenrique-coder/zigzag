@@ -5200,6 +5200,22 @@ msgstr "Đã xuất giới hạn ra {file}."
 msgid "Couldn't write {file}: {error}."
 msgstr "Không ghi được {file}: {error}."
 
+#: src/studio/chrome.rs
+msgid "Minimize Window"
+msgstr "Thu nhỏ cửa sổ"
+
+#: src/studio/chrome.rs
+msgid "Restore Window"
+msgstr "Khôi phục cửa sổ"
+
+#: src/studio/chrome.rs
+msgid "Maximize Window"
+msgstr "Phóng to cửa sổ"
+
+#: src/studio/chrome.rs
+msgid "Close Window"
+msgstr "Đóng cửa sổ"
+
 #: src/studio/chrome.rs src/studio/guide/workflows.rs src/studio/satin_guides.rs src/studio/stitch_edit.rs
 msgid "Virtual Divisions"
 msgstr "Đường chia ảo"

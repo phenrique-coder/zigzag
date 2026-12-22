@@ -5273,6 +5273,22 @@ msgstr "लिमिट {file} में एक्सपोर्ट की ग�
 msgid "Couldn't write {file}: {error}."
 msgstr "{file} लिखी नहीं जा सकी: {error}।"
 
+#: src/studio/chrome.rs
+msgid "Minimize Window"
+msgstr "विंडो छोटा करें"
+
+#: src/studio/chrome.rs
+msgid "Restore Window"
+msgstr "विंडो पुनर्स्थापित करें"
+
+#: src/studio/chrome.rs
+msgid "Maximize Window"
+msgstr "विंडो बड़ा करें"
+
+#: src/studio/chrome.rs
+msgid "Close Window"
+msgstr "विंडो बंद करें"
+
 #: src/studio/chrome.rs src/studio/guide/workflows.rs src/studio/satin_guides.rs src/studio/stitch_edit.rs
 msgid "Virtual Divisions"
 msgstr "वर्चुअल विभाजन"

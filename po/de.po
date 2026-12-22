@@ -5271,6 +5271,22 @@ msgstr "Grenzwerte nach {file} exportiert."
 msgid "Couldn't write {file}: {error}."
 msgstr "{file} konnte nicht geschrieben werden: {error}."
 
+#: src/studio/chrome.rs
+msgid "Minimize Window"
+msgstr "Fenster minimieren"
+
+#: src/studio/chrome.rs
+msgid "Restore Window"
+msgstr "Fenster wiederherstellen"
+
+#: src/studio/chrome.rs
+msgid "Maximize Window"
+msgstr "Fenster maximieren"
+
+#: src/studio/chrome.rs
+msgid "Close Window"
+msgstr "Fenster schließen"
+
 #: src/studio/chrome.rs src/studio/guide/workflows.rs src/studio/satin_guides.rs src/studio/stitch_edit.rs
 msgid "Virtual Divisions"
 msgstr "Virtuelle Teilungen"

@@ -5273,6 +5273,22 @@ msgstr "Limiti esportati in {file}."
 msgid "Couldn't write {file}: {error}."
 msgstr "Impossibile scrivere {file}: {error}."
 
+#: src/studio/chrome.rs
+msgid "Minimize Window"
+msgstr "Riduci finestra a icona"
+
+#: src/studio/chrome.rs
+msgid "Restore Window"
+msgstr "Ripristina finestra"
+
+#: src/studio/chrome.rs
+msgid "Maximize Window"
+msgstr "Ingrandisci finestra"
+
+#: src/studio/chrome.rs
+msgid "Close Window"
+msgstr "Chiudi finestra"
+
 #: src/studio/chrome.rs src/studio/guide/workflows.rs src/studio/satin_guides.rs src/studio/stitch_edit.rs
 msgid "Virtual Divisions"
 msgstr "Divisioni virtuali"

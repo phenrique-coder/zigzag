@@ -5200,6 +5200,22 @@ msgstr "已将限制导出到 {file}。"
 msgid "Couldn't write {file}: {error}."
 msgstr "无法写入 {file}：{error}。"
 
+#: src/studio/chrome.rs
+msgid "Minimize Window"
+msgstr "最小化窗口"
+
+#: src/studio/chrome.rs
+msgid "Restore Window"
+msgstr "还原窗口"
+
+#: src/studio/chrome.rs
+msgid "Maximize Window"
+msgstr "最大化窗口"
+
+#: src/studio/chrome.rs
+msgid "Close Window"
+msgstr "关闭窗口"
+
 #: src/studio/chrome.rs src/studio/guide/workflows.rs src/studio/satin_guides.rs src/studio/stitch_edit.rs
 msgid "Virtual Divisions"
 msgstr "虚拟分区"

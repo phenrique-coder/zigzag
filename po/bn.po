@@ -5273,6 +5273,22 @@ msgstr "সীমা {file}-এ এক্সপোর্ট হয়েছে�
 msgid "Couldn't write {file}: {error}."
 msgstr "{file} লেখা যায়নি: {error}।"
 
+#: src/studio/chrome.rs
+msgid "Minimize Window"
+msgstr "উইন্ডো ছোট করুন"
+
+#: src/studio/chrome.rs
+msgid "Restore Window"
+msgstr "উইন্ডো পুনরুদ্ধার করুন"
+
+#: src/studio/chrome.rs
+msgid "Maximize Window"
+msgstr "উইন্ডো বড় করুন"
+
+#: src/studio/chrome.rs
+msgid "Close Window"
+msgstr "উইন্ডো বন্ধ করুন"
+
 #: src/studio/chrome.rs src/studio/guide/workflows.rs src/studio/satin_guides.rs src/studio/stitch_edit.rs
 msgid "Virtual Divisions"
 msgstr "ভার্চুয়াল ভাগ"
