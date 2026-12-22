@@ -1202,33 +1202,62 @@ pub fn prepare_linux(
     Ok(stage)
 }
 
-/// Move all non-updater entries between two directories, rolling back
-/// moved items on the first error.
-fn move_dir_contents(from: &Path, to: &Path, skip_updater_dirs: bool) -> Result<Vec<std::ffi::OsString>, String> {
+/// In the kept folder, the note of what the installed release is made of
+/// (one name from the top of its folder to a line). An update and a Go Back
+/// move only these: whatever else is in the install folder (a design saved
+/// there, say) is never touched.
+const SHIPPED: &str = "shipped";
+
+/// The names at the top of `dir`: what a release ships.
+fn shipped_names(dir: &Path) -> Result<Vec<std::ffi::OsString>, String> {
+    let entries = std::fs::read_dir(dir)
+        .map_err(|e| tr!("Couldn't read {folder} ({error}).", folder = dir.display(), error = e))?;
+    Ok(entries.flatten().map(|e| e.file_name()).collect())
+}
+
+/// What the release installed here is made of, as noted when it went in.
+fn noted_shipped(install_dir: &Path) -> Vec<std::ffi::OsString> {
+    kept_dir(&linux_exe(install_dir))
+        .and_then(|keep| std::fs::read_to_string(keep.join(SHIPPED)).ok())
+        .map(|t| t.lines().filter(|l| !l.is_empty()).map(Into::into).collect())
+        .unwrap_or_default()
+}
+
+/// Move each of `names` that's in `from` into `to`, putting back the ones
+/// already moved if one fails. The names moved.
+fn move_named(
+    from: &Path,
+    to: &Path,
+    names: &[std::ffi::OsString],
+) -> Result<Vec<std::ffi::OsString>, String> {
     let mut moved = Vec::new();
-    let entries = std::fs::read_dir(from)
-        .map_err(|e| tr!("Couldn't read {folder} ({error}).", folder = from.display(), error = e))?;
-    for entry in entries.flatten() {
-        let name = entry.file_name();
-        if skip_updater_dirs && name.to_string_lossy().starts_with(".ZigZag-") {
+    for name in names {
+        let src = from.join(name);
+        if src.symlink_metadata().is_err() {
             continue;
         }
-        let src = from.join(&name);
-        let dst = to.join(&name);
-        if let Err(e) = std::fs::rename(&src, &dst) {
+        if let Err(e) = std::fs::rename(&src, to.join(name)) {
             for m in moved.into_iter().rev() {
                 let _ = std::fs::rename(to.join(&m), from.join(&m));
             }
             return Err(format!("{e}"));
         }
-        moved.push(name);
+        moved.push(name.clone());
     }
     Ok(moved)
 }
 
-/// Linux counterpart to [`swap_mac`]: moves the current installation entries
-/// to `.ZigZag-previous/ZigZag.kept` and moves the staged `ZigZag/` contents
-/// into `install_dir`, keeping the install path and any symlinks intact.
+fn aside_failed(e: impl std::fmt::Display) -> String {
+    by_hand(&tr!(
+        "ZigZag couldn't move itself aside ({error}), so it can't replace itself.",
+        error = e
+    ))
+}
+
+/// Linux counterpart to [`swap_mac`]: moves ZigZag's own files out of
+/// `install_dir` to `.ZigZag-previous/ZigZag.kept` and the staged release's
+/// into it, keeping the install path and any symlinks to it intact.
+/// Anything else in the folder stays where it is.
 pub fn swap_linux(stage: &Path, install_dir: &Path) -> Result<(), String> {
     let new_dir = stage.join("ZigZag");
     let name = std::fs::read_to_string(stage.join(READY))
@@ -1236,27 +1265,35 @@ pub fn swap_linux(stage: &Path, install_dir: &Path) -> Result<(), String> {
         .filter(|_| new_dir.join("zigzag-studio").is_file())
         .ok_or_else(|| by_hand(tr("The update that was ready isn't there any more.")))?;
     let name = name.trim().to_string();
+    let shipped = shipped_names(&new_dir)?;
+    // (What the last update installed goes too: a file this release drops.)
+    let mut leaving = shipped.clone();
+    for n in noted_shipped(install_dir) {
+        if !leaving.contains(&n) {
+            leaving.push(n);
+        }
+    }
 
     let old_dir = stage.join("ZigZag-old");
-    std::fs::create_dir(&old_dir).map_err(|e| {
-        by_hand(&tr!(
-            "ZigZag couldn't move itself aside ({error}), so it can't replace itself.",
-            error = e
-        ))
-    })?;
-    move_dir_contents(install_dir, &old_dir, true).map_err(|e| {
-        by_hand(&tr!(
-            "ZigZag couldn't move itself aside ({error}), so it can't replace itself.",
-            error = e
-        ))
-    })?;
-    if let Err(e) = move_dir_contents(&new_dir, install_dir, false) {
-        let back = move_dir_contents(&old_dir, install_dir, false);
-        return Err(match back {
-            Ok(_) => tr!(
-                "Couldn't put the update in place ({error}). Nothing was changed.",
-                error = e
-            ),
+    std::fs::create_dir(&old_dir).map_err(aside_failed)?;
+    let aside = match move_named(install_dir, &old_dir, &leaving) {
+        Ok(moved) => moved,
+        Err(e) => {
+            // (Nothing was moved: the empty folder doesn't stay to hold this
+            // update back, which can be tried again.)
+            let _ = std::fs::remove_dir(&old_dir);
+            return Err(aside_failed(e));
+        }
+    };
+    if let Err(e) = move_named(&new_dir, install_dir, &shipped) {
+        return Err(match move_named(&old_dir, install_dir, &aside) {
+            Ok(_) => {
+                let _ = std::fs::remove_dir(&old_dir);
+                tr!(
+                    "Couldn't put the update in place ({error}). Nothing was changed.",
+                    error = e
+                )
+            }
             Err(_) => tr!(
                 "Couldn't put the update in place ({error}), and the old ZigZag is now at {old}. Move it back to {app}.",
                 error = e,
@@ -1266,41 +1303,51 @@ pub fn swap_linux(stage: &Path, install_dir: &Path) -> Result<(), String> {
         });
     }
     let _ = std::fs::remove_file(stage.join(READY));
-    keep_previous(&linux_exe(install_dir), &old_dir, &name);
+    if keep_previous(&linux_exe(install_dir), &old_dir, &name)
+        && let Some(keep) = kept_dir(&linux_exe(install_dir))
+    {
+        let list: String = shipped
+            .iter()
+            .map(|n| format!("{}\n", n.to_string_lossy()))
+            .collect();
+        let _ = std::fs::write(keep.join(SHIPPED), list);
+    }
     Ok(())
 }
 
-/// Linux counterpart to [`go_back`].
+/// Linux counterpart to [`go_back`]: ZigZag's own files now in `install_dir`
+/// go to `.ZigZag-previous/ZigZag.left` and the kept ones come back. Anything
+/// else in the folder (a design saved since the update) stays where it is.
 pub fn go_back_linux(install_dir: &Path) -> Result<PathBuf, String> {
     let keep = kept_dir(&linux_exe(install_dir))
         .ok_or(tr("ZigZag couldn't tell where it's installed."))?;
     let kept = keep.join(KEPT_APP);
-    if !kept.join("zigzag-studio").is_file() {
+    let current = noted_shipped(install_dir);
+    if !kept.join("zigzag-studio").is_file() || current.is_empty() {
         return Err(by_hand(tr(
             "The version before this one isn't kept on this computer any more.",
         )));
     }
+    let restoring = shipped_names(&kept)?;
     let left = keep.join("ZigZag.left");
     let _ = std::fs::remove_dir_all(&left);
-    std::fs::create_dir_all(&left).map_err(|e| {
-        by_hand(&tr!(
-            "ZigZag couldn't move itself aside ({error}), so it can't replace itself.",
-            error = e
-        ))
-    })?;
-    move_dir_contents(install_dir, &left, true).map_err(|e| {
-        by_hand(&tr!(
-            "ZigZag couldn't move itself aside ({error}), so it can't replace itself.",
-            error = e
-        ))
-    })?;
-    if let Err(e) = move_dir_contents(&kept, install_dir, false) {
-        let back = move_dir_contents(&left, install_dir, false);
-        return Err(match back {
-            Ok(_) => tr!(
-                "Couldn't put the earlier version in place ({error}). Nothing was changed.",
-                error = e
-            ),
+    std::fs::create_dir_all(&left).map_err(aside_failed)?;
+    let aside = match move_named(install_dir, &left, &current) {
+        Ok(moved) => moved,
+        Err(e) => {
+            let _ = std::fs::remove_dir(&left);
+            return Err(aside_failed(e));
+        }
+    };
+    if let Err(e) = move_named(&kept, install_dir, &restoring) {
+        return Err(match move_named(&left, install_dir, &aside) {
+            Ok(_) => {
+                let _ = std::fs::remove_dir(&left);
+                tr!(
+                    "Couldn't put the earlier version in place ({error}). Nothing was changed.",
+                    error = e
+                )
+            }
             Err(_) => tr!(
                 "Couldn't put the earlier version in place ({error}), and this ZigZag is now at {old}. Move it back to {app}.",
                 error = e,
@@ -1313,8 +1360,27 @@ pub fn go_back_linux(install_dir: &Path) -> Result<PathBuf, String> {
     let _ = std::fs::remove_file(keep.join(PENDING));
     let _ = std::fs::remove_file(keep.join(KEPT_AT));
     let _ = std::fs::remove_file(keep.join(KEPT_VERSION));
+    let _ = std::fs::remove_file(keep.join(SHIPPED));
     let _ = std::fs::write(keep.join(SKIP), env!("CARGO_PKG_VERSION"));
     Ok(left)
+}
+
+/// What the relaunched copy is told when it's the one just installed, as the
+/// version: so it can say, if it hands over to a ZigZag that's open already,
+/// that it did open (see [`handed_over`]).
+const WATCH_STARTUP: &str = "ZIGZAG_WATCH_STARTUP";
+
+/// The copy just installed found ZigZag open already and handed over to it
+/// (see `instance`), then exits at once: say it opened, as a first window
+/// would, or the script waiting on it takes this clean exit for a start that
+/// failed and puts the old version back over a good update.
+#[cfg(target_os = "linux")]
+pub(crate) fn handed_over() {
+    if std::env::var(WATCH_STARTUP).ok().as_deref() == Some(env!("CARGO_PKG_VERSION"))
+        && let Some(keep) = running_linux_dir().and_then(|d| kept_dir(&linux_exe(&d)))
+    {
+        let _ = std::fs::remove_file(keep.join(PENDING));
+    }
 }
 
 /// Linux counterpart to [`relaunch_after_quit`]: waits for `pid` to exit,
@@ -1346,29 +1412,27 @@ if [ ! -e "$keep/pending" ]; then
     exit 0
 fi
 began=$(date +%s)
-"$exe" >/dev/null 2>&1
+ZIGZAG_WATCH_STARTUP=$(cat "$keep/pending") "$exe" >/dev/null 2>&1
 [ -e "$keep/pending" ] || exit 0
 [ $(( $(date +%s) - began )) -lt "$5" ] || exit 0
-[ -d "$keep/ZigZag.kept" ] || exit 0
+[ -d "$keep/ZigZag.kept" ] && [ -f "$keep/shipped" ] || exit 0
 mkdir -p "$keep/ZigZag.failed" || exit 0
-for f in "$2"/* "$2"/.[!.]* "$2"/..?*; do
-    [ -e "$f" ] || continue
-    base=$(basename "$f")
-    case "$base" in .ZigZag-*) continue ;; esac
-    mv "$f" "$keep/ZigZag.failed/" || true
-done
+while IFS= read -r n; do
+    [ -n "$n" ] || continue
+    if [ -e "$2/$n" ] || [ -L "$2/$n" ]; then mv "$2/$n" "$keep/ZigZag.failed/" || true; fi
+done < "$keep/shipped"
 for f in "$keep/ZigZag.kept"/* "$keep/ZigZag.kept"/.[!.]* "$keep/ZigZag.kept"/..?*; do
-    [ -e "$f" ] || continue
+    [ -e "$f" ] || [ -L "$f" ] || continue
     mv "$f" "$2/" || {
         for r in "$keep/ZigZag.failed"/* "$keep/ZigZag.failed"/.[!.]* "$keep/ZigZag.failed"/..?*; do
-            [ -e "$r" ] || continue
+            [ -e "$r" ] || [ -L "$r" ] || continue
             mv "$r" "$2/" || true
         done
         exit 1
     }
 done
 mv "$keep/pending" "$keep/put-back"
-rm -rf "$keep/ZigZag.failed" "$keep/ZigZag.kept"
+rm -rf "$keep/ZigZag.failed" "$keep/ZigZag.kept" "$keep/shipped"
 nohup "$exe" >/dev/null 2>&1 &"#;
     let keep = kept_dir(&linux_exe(install_dir)).unwrap_or_default();
     let said = trace
@@ -1767,7 +1831,6 @@ impl Updater {
 
     /// Download the release on offer and check it, ready to change places
     /// with this copy (asked for: how it's going is shown).
-    #[cfg_attr(not(test), allow(dead_code))]
     pub fn fetch(&mut self, ctx: &eframe::egui::Context) {
         self.prepare(ctx, false, false);
     }
@@ -2133,6 +2196,7 @@ impl Updater {
                 let _ = std::fs::remove_dir_all(keep.join(KEPT_APP));
                 let _ = std::fs::remove_file(keep.join(KEPT_AT));
                 let _ = std::fs::remove_file(keep.join(KEPT_VERSION));
+                let _ = std::fs::remove_file(keep.join(SHIPPED));
             } else if let Ok(mut p) = found.lock() {
                 *p = previous(&app);
             }
@@ -2540,7 +2604,12 @@ impl crate::app::Studio {
         ));
         let ctx = ui.ctx().clone();
         if main.clicked() {
-            self.updater.open = true;
+            match &status {
+                Status::Available(r) if can_fetch(r) => self.updater.fetch(&ctx),
+                Status::Available(r) => open_page(&r.page),
+                Status::Ready { .. } => self.updater.relaunch(&ctx),
+                _ => self.updater.open = true,
+            }
         }
         let previous = self.updater.previous().filter(|_| can_install);
         let downloading = matches!(status, Status::Downloading { .. });
@@ -4235,7 +4304,7 @@ mod tests {
     }
 
     #[test]
-    fn linux_swap_and_go_back_preserve_install_dir_and_restore_files() {
+    fn linux_swap_and_go_back_move_only_zigzags_own_files() {
         let root = std::env::temp_dir().join(format!("zigzag-linux-swap-test-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         let install = root.join("zigzag");
@@ -4243,6 +4312,10 @@ mod tests {
         std::fs::create_dir_all(install.join("fonts")).unwrap();
         std::fs::write(install.join("zigzag-studio"), "old-bin").unwrap();
         std::fs::write(install.join("fonts/a.ttf"), "old-font").unwrap();
+        // Not ZigZag's: a design saved in the install folder, and a folder of them.
+        std::fs::write(install.join("my-design.svg"), "mine").unwrap();
+        std::fs::create_dir_all(install.join("designs")).unwrap();
+        std::fs::write(install.join("designs/bee.svg"), "bee").unwrap();
 
         std::fs::create_dir_all(stage.join("ZigZag/fonts")).unwrap();
         std::fs::write(stage.join("ZigZag/zigzag-studio"), "new-bin").unwrap();
@@ -4254,13 +4327,58 @@ mod tests {
         assert_eq!(std::fs::read_to_string(install.join("fonts/a.ttf")).unwrap(), "new-font");
         assert!(previous(&linux_exe(&install)).is_some());
         assert!(install.join(KEPT_DIR).join(PENDING).exists());
+        // What isn't ZigZag's stays where it is, and isn't kept as the old version.
+        assert_eq!(std::fs::read_to_string(install.join("my-design.svg")).unwrap(), "mine");
+        assert_eq!(std::fs::read_to_string(install.join("designs/bee.svg")).unwrap(), "bee");
+        let kept = install.join(KEPT_DIR).join(KEPT_APP);
+        assert!(kept.join("zigzag-studio").exists() && kept.join("fonts").exists());
+        assert!(!kept.join("my-design.svg").exists() && !kept.join("designs").exists());
+        assert!(!stage.join("ZigZag-old").exists());
 
+        // Saved since the update.
+        std::fs::write(install.join("saved-since.svg"), "later").unwrap();
         let left = go_back_linux(&install).unwrap();
         assert_eq!(std::fs::read_to_string(install.join("zigzag-studio")).unwrap(), "old-bin");
         assert_eq!(std::fs::read_to_string(install.join("fonts/a.ttf")).unwrap(), "old-font");
         assert!(left.join("zigzag-studio").exists());
+        assert!(!left.join("my-design.svg").exists() && !left.join("saved-since.svg").exists());
+        for kept_in_place in ["my-design.svg", "saved-since.svg", "designs/bee.svg"] {
+            assert!(install.join(kept_in_place).exists(), "{kept_in_place}");
+        }
         assert!(install.join(KEPT_DIR).join(SKIP).exists());
 
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// A swap that can't move ZigZag's files aside leaves no `ZigZag-old`
+    /// behind: the update stays ready to try again, and is cleared when it's
+    /// overtaken.
+    #[cfg(unix)]
+    #[test]
+    fn a_failed_swap_on_linux_leaves_the_update_ready_to_try_again() {
+        use std::os::unix::fs::PermissionsExt;
+        let root = std::env::temp_dir().join(format!("zigzag-linux-failed-swap-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let install = root.join("zigzag");
+        let stage = install.join(".ZigZag-update-1-1");
+        std::fs::create_dir_all(&install).unwrap();
+        std::fs::write(install.join("zigzag-studio"), "old-bin").unwrap();
+        std::fs::create_dir_all(stage.join("ZigZag")).unwrap();
+        std::fs::write(stage.join("ZigZag/zigzag-studio"), "new-bin").unwrap();
+        std::fs::write(stage.join(READY), "9.9.9").unwrap();
+
+        // (Nothing can be moved out of a folder that can't be written to.)
+        std::fs::set_permissions(&install, std::fs::Permissions::from_mode(0o555)).unwrap();
+        let result = swap_linux(&stage, &install);
+        std::fs::set_permissions(&install, std::fs::Permissions::from_mode(0o755)).unwrap();
+        if result.is_ok() {
+            // (Allowed to anyway, as root: nothing to see.)
+            let _ = std::fs::remove_dir_all(&root);
+            return;
+        }
+        assert_eq!(std::fs::read_to_string(install.join("zigzag-studio")).unwrap(), "old-bin");
+        assert!(!stage.join("ZigZag-old").exists(), "an empty ZigZag-old held the update back");
+        assert_eq!(ready_stages(&linux_exe(&install)).len(), 1, "still ready");
         let _ = std::fs::remove_dir_all(&root);
     }
 
@@ -4292,6 +4410,9 @@ mod tests {
         std::fs::set_permissions(&old_bin, std::fs::Permissions::from_mode(0o755)).unwrap();
         std::fs::write(keep.join(KEPT_APP).join("fonts/a.ttf"), "old-font").unwrap();
         std::fs::write(keep.join(PENDING), "9.9.9").unwrap();
+        std::fs::write(keep.join(SHIPPED), "zigzag-studio\nfonts\n").unwrap();
+        // Not ZigZag's: it stays through the rollback.
+        std::fs::write(install.join("my-design.svg"), "mine").unwrap();
         std::thread::sleep(std::time::Duration::from_millis(300));
 
         let mut running = Command::new("sleep").arg("30").spawn().unwrap();
@@ -4310,6 +4431,7 @@ mod tests {
             std::fs::read_to_string(&trace).unwrap_or_default()
         );
         assert_eq!(std::fs::read_to_string(install.join("fonts/a.ttf")).unwrap(), "old-font");
+        assert_eq!(std::fs::read_to_string(install.join("my-design.svg")).unwrap(), "mine");
         assert!(!keep.join(PENDING).exists() && !keep.join(KEPT_APP).exists());
         assert!(!leftovers.exists());
 
@@ -4319,6 +4441,53 @@ mod tests {
         assert!(u.open);
         assert_eq!(u.skip, Some([9, 9, 9]));
 
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// The new copy handing over to a ZigZag that's open already exits at
+    /// once: told it's the one just installed (`ZIGZAG_WATCH_STARTUP`), it says
+    /// it opened, and the good update isn't put back.
+    #[cfg(unix)]
+    #[test]
+    fn an_update_that_hands_over_to_an_open_zigzag_isnt_rolled_back() {
+        use std::os::unix::fs::PermissionsExt;
+        let root = std::env::temp_dir().join(format!(
+            "zigzag-linux-handover-test-{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&root);
+        let install = root.join("zigzag");
+        let keep = install.join(KEPT_DIR);
+        std::fs::create_dir_all(keep.join(KEPT_APP)).unwrap();
+        std::fs::write(keep.join(KEPT_APP).join("zigzag-studio"), "old").unwrap();
+        let new_bin = install.join("zigzag-studio");
+        std::fs::write(
+            &new_bin,
+            format!(
+                "#!/bin/sh\n[ \"$ZIGZAG_WATCH_STARTUP\" = 9.9.9 ] && rm -f '{}'\nexit 0\n",
+                keep.join(PENDING).display()
+            ),
+        )
+        .unwrap();
+        std::fs::set_permissions(&new_bin, std::fs::Permissions::from_mode(0o755)).unwrap();
+        std::fs::write(keep.join(PENDING), "9.9.9").unwrap();
+        std::fs::write(keep.join(SHIPPED), "zigzag-studio\n").unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(300));
+
+        let mut running = Command::new("true").spawn().unwrap();
+        running.wait().unwrap();
+        let leftovers = install.join(".ZigZag-update-1-1");
+        std::fs::create_dir_all(&leftovers).unwrap();
+        relaunch_linux_traced(running.id(), &install, &leftovers, None).unwrap();
+        assert!(wait_for(|| !leftovers.exists()));
+        std::thread::sleep(std::time::Duration::from_millis(800));
+        assert_eq!(
+            std::fs::read_to_string(&new_bin).unwrap().lines().next(),
+            Some("#!/bin/sh"),
+            "the new copy is still in place"
+        );
+        assert!(!keep.join(PUT_BACK).exists());
+        assert!(keep.join(KEPT_APP).exists(), "the old one is kept to go back to");
         let _ = std::fs::remove_dir_all(&root);
     }
 
