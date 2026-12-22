@@ -9147,7 +9147,7 @@ msgstr "Зберегти стібки на кожній фігурі."
 
 #: src/studio/patterns.rs
 msgid "Create on Canvas"
-msgstr "Створити на полотні"
+msgstr "Намалювати"
 
 #: src/studio/patterns.rs
 msgid "Opens this pattern in a tab of its own, with all the drawing tools"
@@ -9155,7 +9155,7 @@ msgstr "Відкриває цей візерунок в окремій вкла�
 
 #: src/studio/patterns.rs
 msgid "Import SVG…"
-msgstr "Імпортувати SVG…"
+msgstr "Імпорт SVG…"
 
 #: src/studio/patterns.rs
 msgid "Save and Apply"
