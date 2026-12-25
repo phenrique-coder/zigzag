@@ -41,11 +41,18 @@ pub const FIRST_KEYS: [u32; 2] = [300, 600];
 /// The zooms a key may be set to, in percent.
 pub const KEY_RANGE: std::ops::RangeInclusive<u32> = 25..=2000;
 
+/// Sensible bounds for manual monitor calibration, in pixels per inch.
+pub const PPI_RANGE: std::ops::RangeInclusive<f32> = 30.0..=1000.0;
+
 #[derive(Default)]
 pub struct Zoom {
     /// The display's device pixels to a millimetre, as last measured:
     /// `None` when it doesn't say (the fallback is used).
     device_per_mm: Option<f32>,
+    /// Manual calibration for the current monitor, in device pixels per inch.
+    calibrated_ppi: Option<f32>,
+    /// Identifier of the monitor the window is currently on.
+    monitor_id: String,
     /// The system's device pixels to a point there.
     native: f32,
     /// The window's pixels to a point (with the interface size).
@@ -63,14 +70,28 @@ pub struct Zoom {
 }
 
 impl Zoom {
+    /// The effective device pixels to a millimetre on the current monitor,
+    /// preferring manual calibration when set.
+    fn effective_device_per_mm(&self) -> f32 {
+        let native = if self.native > 0.0 { self.native } else { 1.0 };
+        if let Some(ppi) = self.calibrated_ppi.filter(|p| p.is_finite() && *p > 0.0) {
+            return ppi / MM_PER_INCH;
+        }
+        self.device_per_mm
+            .unwrap_or(FALLBACK_POINTS_PER_MM * native)
+    }
+
+    /// The automatic (uncalibrated) device pixels to a millimetre.
+    fn automatic_device_per_mm(&self) -> f32 {
+        let native = if self.native > 0.0 { self.native } else { 1.0 };
+        self.device_per_mm
+            .unwrap_or(FALLBACK_POINTS_PER_MM * native)
+    }
+
     /// The window's points to a millimetre of the screen.
     fn points_per_mm(&self) -> f32 {
         let ppp = if self.ppp > 0.0 { self.ppp } else { 1.0 };
-        let native = if self.native > 0.0 { self.native } else { ppp };
-        match self.device_per_mm {
-            Some(d) => d / ppp,
-            None => FALLBACK_POINTS_PER_MM * native / ppp,
-        }
+        self.effective_device_per_mm() / ppp
     }
 }
 
@@ -84,25 +105,75 @@ impl Studio {
         // (A test is on no display: the one the tests run beside isn't
         // theirs to measure.)
         if cfg!(test) {
+            self.zoom.calibrated_ppi = self.prefs.display_ppi.get(self.monitor_key()).copied();
             return;
         }
-        if self.zoom.looked.is_some_and(|t| now - t < LOOK_EVERY) {
-            return;
+        if self.zoom.looked.is_none_or(|t| now - t >= LOOK_EVERY) {
+            self.zoom.looked = Some(now);
+            let (native, outer, mon_size) = ctx.input(|i| {
+                (
+                    i.viewport().native_pixels_per_point,
+                    i.viewport().outer_rect,
+                    i.viewport().monitor_size,
+                )
+            });
+            let native = native.unwrap_or(1.0);
+            self.zoom.native = native;
+            // (The window's middle in the system's points: egui's are scaled
+            // by the interface size.)
+            let at = outer.map(|r| r.center().to_vec2() * ctx.zoom_factor());
+            let at_pt = at.map(|v| (v.x as f64, v.y as f64));
+            let mon_pt = mon_size.map(|s| (s.x, s.y));
+            let (id, px_per_mm) = query_display(at_pt, native, mon_pt);
+            self.zoom.monitor_id = id;
+            self.zoom.device_per_mm = px_per_mm;
         }
-        self.zoom.looked = Some(now);
-        let (native, outer) = ctx.input(|i| (i.viewport().native_pixels_per_point, i.viewport().outer_rect));
-        let native = native.unwrap_or(1.0);
-        self.zoom.native = native;
-        // (The window's middle in the system's points: egui's are scaled
-        // by the interface size.)
-        let at = outer.map(|r| r.center().to_vec2() * ctx.zoom_factor());
-        self.zoom.device_per_mm = display_pixels_per_mm(at.map(|v| (v.x as f64, v.y as f64)), native);
+        self.zoom.calibrated_ppi = self.prefs.display_ppi.get(self.monitor_key()).copied();
     }
 
-    /// Whether the display said how large it is (100% is a guess when it
-    /// didn't).
+    /// Identifier of the monitor the window is currently on.
+    pub(crate) fn monitor_key(&self) -> &str {
+        if self.zoom.monitor_id.is_empty() {
+            "default"
+        } else {
+            &self.zoom.monitor_id
+        }
+    }
+
+    /// Short human-readable monitor name (e.g. `"HDMI-A-0"`, `"eDP"`), when known.
+    pub(crate) fn monitor_display_name(&self) -> Option<&str> {
+        let key = self.monitor_key();
+        if key == "default" {
+            return None;
+        }
+        let stripped = key
+            .strip_prefix("linux:")
+            .or_else(|| key.strip_prefix("mac:"))
+            .or_else(|| key.strip_prefix(r"win:\\.\"))
+            .or_else(|| key.strip_prefix("win:"))
+            .unwrap_or(key);
+        (!stripped.is_empty()).then_some(stripped)
+    }
+
+    /// Whether the display said how large it is or was calibrated manually
+    /// (100% is a guess when neither holds).
     pub(crate) fn screen_measured(&self) -> bool {
-        self.zoom.device_per_mm.is_some()
+        self.zoom.calibrated_ppi.is_some() || self.zoom.device_per_mm.is_some()
+    }
+
+    /// Whether the current monitor has a manual calibration.
+    pub(crate) fn screen_calibrated(&self) -> bool {
+        self.zoom.calibrated_ppi.is_some()
+    }
+
+    /// Refresh cached calibration after `prefs.display_ppi` changes.
+    pub(crate) fn sync_display_calibration(&mut self) {
+        self.zoom.calibrated_ppi = self.prefs.display_ppi.get(self.monitor_key()).copied();
+    }
+
+    /// Automatic (uncalibrated) physical pixels per inch on the current monitor.
+    pub(crate) fn automatic_ppi(&self) -> f32 {
+        self.zoom.automatic_device_per_mm() * MM_PER_INCH
     }
 
     /// The view's zoom in percent: 100 is the design's real size.
@@ -163,8 +234,11 @@ impl Studio {
         let mut open = false;
         let mut chosen: Option<f32> = None;
         let mut fit = false;
+        let mut calibrate = false;
         let shown = fmt_percent(now);
-        let about = if self.screen_measured() {
+        let about = if self.screen_calibrated() {
+            tr("Zoom: 100% is your design's real size on this screen (calibrated)")
+        } else if self.screen_measured() {
             tr("Zoom: 100% is your design's real size on this screen")
         } else {
             tr("Zoom: this display doesn't say how large it is, so 100% is about the real size")
@@ -226,19 +300,27 @@ impl Studio {
                     fit = true;
                     ui.close();
                 }
+                menu_separator(ui);
+                if menu_row(ui, RowIcon::None, tr("Calibrate Screen…"), "", false, true).clicked() {
+                    calibrate = true;
+                    ui.close();
+                }
             })
             .response
             .on_hover_text(about);
         // (Named for what it is, not for the zoom it shows.)
         r.widget_info(|| egui::WidgetInfo::labeled(egui::Role::ComboBox, true, tr("Zoom level")));
         // (Closed: what's typed starts from the zoom next time.)
-        if !open || chosen.is_some() || fit {
+        if !open || chosen.is_some() || fit || calibrate {
             self.zoom.typed = None;
         }
         if let Some(v) = chosen {
             self.zoom_to_percent(v, None);
         } else if fit {
             self.request_fit();
+        } else if calibrate {
+            self.open_settings(crate::settings::Section::General);
+            self.settings_ui.to_screen_size = true;
         }
     }
 }
@@ -262,28 +344,264 @@ pub fn parse_percent(s: &str) -> Option<f32> {
 
 /// The display the window's middle is on (`at`, in the system's points),
 /// in device pixels to a millimetre: `None` when it can't be told.
-fn display_pixels_per_mm(at: Option<(f64, f64)>, native: f32) -> Option<f32> {
+/// Query both a stable identifier and the automatic physical density (device
+/// pixels per millimetre, when the display reports believable physical
+/// dimensions) for the monitor containing `at` (in system points).
+#[cfg_attr(target_os = "macos", allow(unused_variables))]
+fn query_display(
+    at: Option<(f64, f64)>,
+    native: f32,
+    mon_size: Option<(f32, f32)>,
+) -> (String, Option<f32>) {
     #[cfg(target_os = "macos")]
     {
-        mac::points_per_mm(at).map(|p| p * native)
+        let id = format!("mac:{}", mac::display_id(at));
+        let px_per_mm = mac::points_per_mm(at).map(|p| p * native);
+        (id, px_per_mm)
     }
     #[cfg(target_os = "windows")]
     {
-        win::pixels_per_mm(at.map(|(x, y)| (x * native as f64, y * native as f64)))
+        let at_px = at.map(|(x, y)| (x * native as f64, y * native as f64));
+        let id = win::display_id(at_px)
+            .map(|d| format!("win:{d}"))
+            .unwrap_or_else(|| fallback_display_id(native, mon_size));
+        let px_per_mm = win::pixels_per_mm(at_px);
+        (id, px_per_mm)
     }
-    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    #[cfg(target_os = "linux")]
     {
-        let _ = (at, native);
-        None
+        if let Some((name, px_per_mm)) = linux::query(at, native, mon_size) {
+            return (format!("linux:{name}"), px_per_mm);
+        }
+        (fallback_display_id(native, mon_size), None)
+    }
+    #[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux")))]
+    {
+        let _ = at;
+        (fallback_display_id(native, mon_size), None)
+    }
+}
+
+#[cfg_attr(target_os = "macos", allow(dead_code))]
+fn fallback_display_id(native: f32, mon_size: Option<(f32, f32)>) -> String {
+    match mon_size {
+        Some((w, h)) if w.is_finite() && h.is_finite() && w > 0.0 && h > 0.0 => {
+            let scale = if native.is_finite() && native > 0.0 {
+                (native * 100.0).round() as u32
+            } else {
+                100
+            };
+            format!("{}x{}@{}x", (w * native).round() as u32, (h * native).round() as u32, scale)
+        }
+        _ => "default".to_string(),
     }
 }
 
 /// Whether a display's two densities (to a millimetre) are believable:
 /// square pixels, and within what screens are made at.
-#[cfg_attr(not(any(target_os = "macos", target_os = "windows")), allow(dead_code))]
+#[cfg_attr(not(any(target_os = "macos", target_os = "windows", target_os = "linux")), allow(dead_code))]
 fn believable(x: f64, y: f64, low: f64, high: f64) -> Option<f64> {
     let (a, b) = (x.max(y), x.min(y));
     (x.is_finite() && y.is_finite() && b > low && a < high && (a - b) / a < 0.1).then_some((x + y) / 2.0)
+}
+
+#[cfg(target_os = "linux")]
+mod linux {
+    use std::process::{Command, Stdio};
+    use std::sync::{Mutex, OnceLock};
+    use std::time::{Duration, Instant};
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub(super) struct Output {
+        pub name: String,
+        pub primary: bool,
+        pub x: i32,
+        pub y: i32,
+        pub w_px: u32,
+        pub h_px: u32,
+        pub px_per_mm: Option<f32>,
+    }
+
+    pub(super) fn parse_xrandr(text: &str) -> Vec<Output> {
+        let mut out = Vec::new();
+        for line in text.lines() {
+            let Some((before_paren, after_paren)) = line.split_once('(') else {
+                continue;
+            };
+            let tokens: Vec<&str> = before_paren.split_whitespace().collect();
+            if tokens.len() < 3 || tokens[1] != "connected" {
+                continue;
+            }
+            let name = tokens[0].to_string();
+            let primary = tokens.get(2) == Some(&"primary");
+            let geom_idx = if primary { 3 } else { 2 };
+            let Some(&geom) = tokens.get(geom_idx) else {
+                continue;
+            };
+            let Some((wh, xy)) = geom.split_once('+') else {
+                continue;
+            };
+            let Some((w_str, h_str)) = wh.split_once('x') else {
+                continue;
+            };
+            let Some((x_str, y_str)) = xy.split_once('+') else {
+                continue;
+            };
+            let (Ok(w_px), Ok(h_px), Ok(x), Ok(y)) = (
+                w_str.parse::<u32>(),
+                h_str.parse::<u32>(),
+                x_str.parse::<i32>(),
+                y_str.parse::<i32>(),
+            ) else {
+                continue;
+            };
+            if w_px == 0 || h_px == 0 {
+                continue;
+            }
+            let rotated = tokens[geom_idx + 1..]
+                .iter()
+                .any(|&t| t == "left" || t == "right");
+            let px_per_mm = after_paren
+                .split_once(')')
+                .and_then(|(_, tail)| parse_mm_pair(tail))
+                .and_then(|(w_mm, h_mm)| {
+                    let (mw, mh) = if rotated { (h_mm, w_mm) } else { (w_mm, h_mm) };
+                    if mw <= 0.0 || mh <= 0.0 {
+                        return None;
+                    }
+                    super::believable(
+                        w_px as f64 / mw,
+                        h_px as f64 / mh,
+                        40.0 / 25.4,
+                        1000.0 / 25.4,
+                    )
+                    .map(|v| v as f32)
+                });
+            out.push(Output {
+                name,
+                primary,
+                x,
+                y,
+                w_px,
+                h_px,
+                px_per_mm,
+            });
+        }
+        out
+    }
+
+    fn parse_mm_pair(tail: &str) -> Option<(f64, f64)> {
+        let parts: Vec<&str> = tail.split_whitespace().collect();
+        for win in parts.windows(3) {
+            if win[1] == "x"
+                && let (Some(w), Some(h)) = (win[0].strip_suffix("mm"), win[2].strip_suffix("mm"))
+                && let (Ok(w), Ok(h)) = (w.parse::<f64>(), h.parse::<f64>())
+            {
+                return Some((w, h));
+            }
+        }
+        None
+    }
+
+    fn cached_outputs() -> Vec<Output> {
+        static CACHE: OnceLock<Mutex<Option<(Instant, Vec<Output>)>>> = OnceLock::new();
+        let lock = CACHE.get_or_init(|| Mutex::new(None));
+        if let Ok(guard) = lock.lock()
+            && let Some((when, ref list)) = *guard
+            && when.elapsed() < Duration::from_secs(5)
+        {
+            return list.clone();
+        }
+        let parsed = Command::new("xrandr")
+            .arg("--current")
+            .stdin(Stdio::null())
+            .stderr(Stdio::null())
+            .output()
+            .ok()
+            .filter(|o| o.status.success())
+            .map(|o| parse_xrandr(&String::from_utf8_lossy(&o.stdout)))
+            .unwrap_or_default();
+        if let Ok(mut guard) = lock.lock() {
+            *guard = Some((Instant::now(), parsed.clone()));
+        }
+        parsed
+    }
+
+    pub(super) fn pick<'a>(
+        outputs: &'a [Output],
+        at: Option<(f64, f64)>,
+        native: f32,
+        mon_size: Option<(f32, f32)>,
+    ) -> Option<(&'a Output, Option<f32>)> {
+        if outputs.is_empty() {
+            return None;
+        }
+        let chosen = if let Some((ax, ay)) = at {
+            let px = ax * native as f64;
+            let py = ay * native as f64;
+            outputs
+                .iter()
+                .find(|o| {
+                    px >= o.x as f64
+                        && px < (o.x + o.w_px as i32) as f64
+                        && py >= o.y as f64
+                        && py < (o.y + o.h_px as i32) as f64
+                })
+                .or_else(|| {
+                    outputs.iter().min_by(|a, b| {
+                        let dist = |o: &Output| {
+                            let cx = px.clamp(o.x as f64, (o.x + o.w_px as i32) as f64);
+                            let cy = py.clamp(o.y as f64, (o.y + o.h_px as i32) as f64);
+                            (px - cx).powi(2) + (py - cy).powi(2)
+                        };
+                        dist(a).total_cmp(&dist(b))
+                    })
+                })
+        } else if let Some((mw, mh)) = mon_size {
+            let dev_w = mw * native;
+            let dev_h = mh * native;
+            outputs
+                .iter()
+                .filter(|o| {
+                    ((o.w_px as f32 - dev_w).abs() <= 4.0 && (o.h_px as f32 - dev_h).abs() <= 4.0)
+                        || ((o.w_px as f32 - mw).abs() <= 4.0 && (o.h_px as f32 - mh).abs() <= 4.0)
+                })
+                .max_by_key(|o| o.primary)
+                .or_else(|| outputs.iter().find(|o| o.primary))
+                .or_else(|| outputs.first())
+        } else {
+            outputs
+                .iter()
+                .find(|o| o.primary)
+                .or_else(|| outputs.first())
+        }?;
+
+        let density = chosen.px_per_mm.map(|d| {
+            // Under XWayland with HiDPI scaling, xrandr may report logical points
+            // matching `mon_size` rather than `mon_size * native`.
+            if let Some((mw, mh)) = mon_size
+                && native > 1.05
+                && (chosen.w_px as f32 - mw * native).abs() > 4.0
+                && (chosen.w_px as f32 - mw).abs() <= 4.0
+                && (chosen.h_px as f32 - mh).abs() <= 4.0
+            {
+                d * native
+            } else {
+                d
+            }
+        });
+        Some((chosen, density))
+    }
+
+    pub(super) fn query(
+        at: Option<(f64, f64)>,
+        native: f32,
+        mon_size: Option<(f32, f32)>,
+    ) -> Option<(String, Option<f32>)> {
+        let outputs = cached_outputs();
+        let (o, density) = pick(&outputs, at, native, mon_size)?;
+        Some((o.name.clone(), density))
+    }
 }
 
 #[cfg(target_os = "macos")]
@@ -314,19 +632,24 @@ mod mac {
         fn CGDisplayBounds(display: u32) -> CGRect;
     }
 
-    /// The system's points to a millimetre on the display at `at` (the
-    /// main one when it's `None` or off every display).
-    pub fn points_per_mm(at: Option<(f64, f64)>) -> Option<f32> {
-        // SAFETY: plain CoreGraphics queries with a buffer of one display.
+    pub fn display_id(at: Option<(f64, f64)>) -> u32 {
+        // SAFETY: plain CoreGraphics query with a buffer of one display.
         unsafe {
             let mut id = 0u32;
             let mut n = 0u32;
             let found = at.is_some_and(|(x, y)| {
                 CGGetDisplaysWithPoint(CGPoint { x, y }, 1, &mut id, &mut n) == 0 && n > 0
             });
-            if !found {
-                id = CGMainDisplayID();
-            }
+            if found { id } else { CGMainDisplayID() }
+        }
+    }
+
+    /// The system's points to a millimetre on the display at `at` (the
+    /// main one when it's `None` or off every display).
+    pub fn points_per_mm(at: Option<(f64, f64)>) -> Option<f32> {
+        // SAFETY: plain CoreGraphics queries with a buffer of one display.
+        unsafe {
+            let id = display_id(at);
             let mm = CGDisplayScreenSize(id);
             let pt = CGDisplayBounds(id).size;
             if mm.width <= 0.0 || mm.height <= 0.0 {
@@ -346,15 +669,55 @@ mod win {
         x: i32,
         y: i32,
     }
+    #[repr(C)]
+    struct Rect {
+        left: i32,
+        top: i32,
+        right: i32,
+        bottom: i32,
+    }
+    #[repr(C)]
+    struct MonitorInfoExW {
+        cb_size: u32,
+        rc_monitor: Rect,
+        rc_work: Rect,
+        dw_flags: u32,
+        sz_device: [u16; 32],
+    }
     const MONITOR_DEFAULTTONEAREST: u32 = 2;
     const MDT_RAW_DPI: i32 = 2;
     #[link(name = "user32")]
     unsafe extern "system" {
         fn MonitorFromPoint(pt: Point, flags: u32) -> isize;
+        fn GetMonitorInfoW(monitor: isize, info: *mut MonitorInfoExW) -> i32;
     }
     #[link(name = "shcore")]
     unsafe extern "system" {
         fn GetDpiForMonitor(monitor: isize, kind: i32, x: *mut u32, y: *mut u32) -> i32;
+    }
+
+    pub fn display_id(at: Option<(f64, f64)>) -> Option<String> {
+        let (x, y) = at.unwrap_or((0.0, 0.0));
+        // SAFETY: plain Win32 query; MonitorInfoExW is initialized with cb_size.
+        unsafe {
+            let m = MonitorFromPoint(Point { x: x as i32, y: y as i32 }, MONITOR_DEFAULTTONEAREST);
+            if m == 0 {
+                return None;
+            }
+            let mut info = MonitorInfoExW {
+                cb_size: std::mem::size_of::<MonitorInfoExW>() as u32,
+                rc_monitor: Rect { left: 0, top: 0, right: 0, bottom: 0 },
+                rc_work: Rect { left: 0, top: 0, right: 0, bottom: 0 },
+                dw_flags: 0,
+                sz_device: [0; 32],
+            };
+            if GetMonitorInfoW(m, &mut info) == 0 {
+                return None;
+            }
+            let len = info.sz_device.iter().position(|&c| c == 0).unwrap_or(32);
+            let s = String::from_utf16_lossy(&info.sz_device[..len]);
+            (!s.is_empty()).then_some(s)
+        }
     }
 
     /// The device pixels to a millimetre of the monitor at `at` (in
@@ -488,5 +851,46 @@ mod tests {
         assert!(believable(5.0, 5.1, 1.5, 20.0).is_some());
         assert!(believable(5.0, 7.0, 1.5, 20.0).is_none(), "pixels that aren't square");
         assert!(believable(0.5, 0.5, 1.5, 20.0).is_none(), "a size no display has");
+    }
+
+    #[test]
+    fn manual_display_calibration_overrides_actual_size_per_monitor() {
+        let mut h = studio();
+        let key = h.state().monitor_key().to_string();
+        h.state_mut().prefs.display_ppi.insert(key.clone(), 127.0);
+        h.run_steps(1);
+        assert!(h.state().screen_measured() && h.state().screen_calibrated());
+        h.state_mut().zoom_to_percent(100.0, None);
+        h.run_steps(1);
+        assert!((h.state().ws.view.scale - 127.0 / 25.4).abs() < 0.01);
+        assert!((h.state().zoom_percent() - 100.0).abs() < 0.01);
+
+        // Restoring automatic removes the override.
+        h.state_mut().prefs.display_ppi.remove(&key);
+        h.run_steps(1);
+        assert!(!h.state().screen_calibrated());
+        h.state_mut().zoom_to_percent(100.0, None);
+        h.run_steps(1);
+        assert!((h.state().ws.view.scale - 96.0 / 25.4).abs() < 0.01);
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn linux_xrandr_parses_dual_monitors_and_physical_density() {
+        let sample = "\
+Screen 0: minimum 320 x 200, current 3840 x 1080, maximum 16384 x 16384
+eDP connected primary 1920x1080+1920+0 (normal left inverted right x axis y axis) 344mm x 194mm
+HDMI-A-0 connected 1920x1080+0+0 (normal left inverted right x axis y axis) 598mm x 336mm
+DP-1 disconnected (normal left inverted right x axis y axis)
+";
+        let outs = linux::parse_xrandr(sample);
+        assert_eq!(outs.len(), 2);
+        let (left, d_left) = linux::pick(&outs, Some((500.0, 500.0)), 1.0, Some((1920.0, 1080.0))).unwrap();
+        assert_eq!(left.name, "HDMI-A-0");
+        assert!((d_left.unwrap() - 3.2125).abs() < 0.02);
+
+        let (right, d_right) = linux::pick(&outs, Some((2500.0, 500.0)), 1.0, Some((1920.0, 1080.0))).unwrap();
+        assert_eq!(right.name, "eDP");
+        assert!((d_right.unwrap() - 5.574).abs() < 0.02);
     }
 }
