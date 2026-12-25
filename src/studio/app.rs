@@ -341,6 +341,10 @@ impl Studio {
                 Ok("shapes") => s.ws.view_tools.stitch_view = crate::canvas::StitchView::Shapes,
                 Ok("settings") => s.open_settings(Section::Machines),
                 Ok("settings-general") => s.open_settings(Section::General),
+                Ok("settings-screen-size") => {
+                    s.open_settings(Section::General);
+                    s.settings_ui.to_screen_size = true;
+                }
                 Ok("settings-appearance") => {
                     // (General, where there is no Appearance.)
                     s.open_settings(Section::Appearance);
