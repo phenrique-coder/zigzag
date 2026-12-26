@@ -59,6 +59,11 @@ pub struct Zoom {
     ppp: f32,
     /// When the display was last looked at.
     looked: Option<f64>,
+    /// True when running on a native Wayland surface (monitor tracking comes
+    /// from `wl_surface` enter/leave rather than global window coordinates).
+    wayland_session: bool,
+    /// When the Wayland surface's `wl_output` was last sampled.
+    wayland_looked: Option<f64>,
     /// Where the pointer is, as of this frame: what a zoom key zooms
     /// about.
     pointer: Option<Pos2>,
@@ -96,6 +101,56 @@ impl Zoom {
 }
 
 impl Studio {
+    /// Sample the native window handle when running under eframe. On Wayland,
+    /// global window coordinates do not exist (`outer_rect` is `None`), so we
+    /// read the `wl_output` currently entered by the window's `wl_surface`
+    /// directly from winit's Wayland state.
+    #[cfg_attr(not(target_os = "linux"), allow(unused_variables))]
+    pub(crate) fn note_window_frame(&mut self, ctx: &egui::Context, frame: &eframe::Frame) {
+        #[cfg(target_os = "linux")]
+        {
+            if cfg!(test) {
+                return;
+            }
+            use raw_window_handle::{
+                HasDisplayHandle, HasWindowHandle, RawDisplayHandle, RawWindowHandle,
+            };
+            let (Ok(dh), Ok(wh)) = (frame.display_handle(), frame.window_handle()) else {
+                return;
+            };
+            let (RawDisplayHandle::Wayland(d), RawWindowHandle::Wayland(w)) =
+                (dh.as_raw(), wh.as_raw())
+            else {
+                return;
+            };
+            self.zoom.wayland_session = true;
+            let now = ctx.input(|i| i.time);
+            // Poll quickly (every 0.25s, or every frame until the compositor
+            // sends the initial `wl_surface.enter`) — purely in-memory.
+            if self.zoom.wayland_looked.is_some_and(|t| now - t < 0.25) {
+                return;
+            }
+            let native = ctx
+                .input(|i| i.viewport().native_pixels_per_point)
+                .unwrap_or(1.0);
+            self.zoom.native = native;
+            if let Some((name, px_per_mm)) =
+                linux::query_wayland(d.display.as_ptr(), w.surface.as_ptr(), native)
+            {
+                self.zoom.wayland_looked = Some(now);
+                let next_id = format!("linux:{name}");
+                let changed =
+                    self.zoom.monitor_id != next_id || self.zoom.device_per_mm != px_per_mm;
+                self.zoom.monitor_id = next_id;
+                self.zoom.device_per_mm = px_per_mm;
+                self.zoom.calibrated_ppi = self.prefs.display_ppi.get(self.monitor_key()).copied();
+                if changed {
+                    ctx.request_repaint();
+                }
+            }
+        }
+    }
+
     /// Look at the display the window is on (once a second): how large
     /// it is, so 100% can be the design's real size.
     pub(crate) fn measure_screen(&mut self, ctx: &egui::Context) {
@@ -108,7 +163,7 @@ impl Studio {
             self.zoom.calibrated_ppi = self.prefs.display_ppi.get(self.monitor_key()).copied();
             return;
         }
-        if self.zoom.looked.is_none_or(|t| now - t >= LOOK_EVERY) {
+        if !self.zoom.wayland_session && self.zoom.looked.is_none_or(|t| now - t >= LOOK_EVERY) {
             self.zoom.looked = Some(now);
             let (native, outer, mon_size) = ctx.input(|i| {
                 (
@@ -407,9 +462,221 @@ fn believable(x: f64, y: f64, low: f64, high: f64) -> Option<f64> {
 
 #[cfg(target_os = "linux")]
 mod linux {
+    use std::ffi::c_void;
     use std::process::{Command, Stdio};
     use std::sync::{Mutex, OnceLock};
     use std::time::{Duration, Instant};
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub(super) struct DrmEdid {
+        pub connector: String,
+        pub cm_w_mm: f64,
+        pub cm_h_mm: f64,
+        pub exact_w_mm: f64,
+        pub exact_h_mm: f64,
+    }
+
+    pub(super) fn parse_edid_dimensions(connector: &str, edid: &[u8]) -> Option<DrmEdid> {
+        if edid.len() < 128 || edid[0..8] != [0x00, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x00] {
+            return None;
+        }
+        let cm_w_mm = edid[21] as f64 * 10.0;
+        let cm_h_mm = edid[22] as f64 * 10.0;
+        // First Detailed Timing Descriptor (bytes 54..72) carries 1-mm dimensions
+        // whereas Wayland compositors often expose bytes 21..22 rounded to whole cm.
+        let dtd = &edid[54..72];
+        if dtd[0] == 0 && dtd[1] == 0 {
+            return None;
+        }
+        let exact_w_mm = (dtd[12] as u16 | (((dtd[14] as u16) & 0xF0) << 4)) as f64;
+        let exact_h_mm = (dtd[13] as u16 | (((dtd[14] as u16) & 0x0F) << 8)) as f64;
+        if exact_w_mm <= 0.0 || exact_h_mm <= 0.0 {
+            return None;
+        }
+        if cm_w_mm > 0.0
+            && cm_h_mm > 0.0
+            && ((exact_w_mm - cm_w_mm).abs() > 15.0 || (exact_h_mm - cm_h_mm).abs() > 15.0)
+        {
+            return None;
+        }
+        Some(DrmEdid {
+            connector: connector.to_string(),
+            cm_w_mm,
+            cm_h_mm,
+            exact_w_mm,
+            exact_h_mm,
+        })
+    }
+
+    fn norm_connector(s: &str) -> String {
+        s.to_ascii_lowercase()
+            .replace("-a-", "-")
+            .replace("-b-", "-")
+    }
+
+    fn connector_family(s: &str) -> &str {
+        let lower = s.split('-').next().unwrap_or(s);
+        lower
+    }
+
+    pub(super) fn refine_mm_with_edids(
+        edids: &[DrmEdid],
+        name: &str,
+        w_mm: f64,
+        h_mm: f64,
+    ) -> (f64, f64) {
+        if w_mm <= 0.0 || h_mm <= 0.0 || edids.is_empty() {
+            return (w_mm, h_mm);
+        }
+        let wanted = norm_connector(name);
+        let found = edids
+            .iter()
+            .find(|e| norm_connector(&e.connector) == wanted)
+            .or_else(|| {
+                let fam = connector_family(&wanted);
+                edids.iter().find(|e| {
+                    connector_family(&norm_connector(&e.connector)) == fam
+                        && (e.cm_w_mm - w_mm).abs() <= 12.0
+                        && (e.cm_h_mm - h_mm).abs() <= 12.0
+                })
+            });
+        match found {
+            Some(e)
+                if (e.cm_w_mm - w_mm).abs() <= 15.0 && (e.cm_h_mm - h_mm).abs() <= 15.0 =>
+            {
+                (e.exact_w_mm, e.exact_h_mm)
+            }
+            _ => (w_mm, h_mm),
+        }
+    }
+
+    fn cached_edids() -> Vec<DrmEdid> {
+        static CACHE: OnceLock<Mutex<Option<(Instant, Vec<DrmEdid>)>>> = OnceLock::new();
+        let lock = CACHE.get_or_init(|| Mutex::new(None));
+        if let Ok(guard) = lock.lock()
+            && let Some((when, ref list)) = *guard
+            && when.elapsed() < Duration::from_secs(10)
+        {
+            return list.clone();
+        }
+        let mut list = Vec::new();
+        if let Ok(entries) = std::fs::read_dir("/sys/class/drm") {
+            for entry in entries.flatten() {
+                let fname = entry.file_name();
+                let Some(fname) = fname.to_str() else {
+                    continue;
+                };
+                let Some((_, connector)) = fname.split_once('-') else {
+                    continue;
+                };
+                let dir = entry.path();
+                let Ok(status) = std::fs::read_to_string(dir.join("status")) else {
+                    continue;
+                };
+                if status.trim() != "connected" {
+                    continue;
+                }
+                if let Ok(bytes) = std::fs::read(dir.join("edid"))
+                    && let Some(parsed) = parse_edid_dimensions(connector, &bytes)
+                {
+                    list.push(parsed);
+                }
+            }
+        }
+        if let Ok(mut guard) = lock.lock() {
+            *guard = Some((Instant::now(), list.clone()));
+        }
+        list
+    }
+
+    /// Native Wayland query: reads the `WlOutput` currently entered by `surface_ptr`
+    /// from winit's `SurfaceData` / `OutputData` without spawning any subprocess.
+    pub(super) fn query_wayland(
+        display_ptr: *mut c_void,
+        surface_ptr: *mut c_void,
+        native: f32,
+    ) -> Option<(String, Option<f32>)> {
+        use sctk::compositor::SurfaceData;
+        use sctk::output::OutputData;
+        use wayland_backend::client::{Backend, ObjectId};
+        use wayland_client::protocol::wl_output::Transform;
+        use wayland_client::protocol::wl_surface::WlSurface;
+        use wayland_client::{Connection, Proxy};
+
+        if display_ptr.is_null() || surface_ptr.is_null() {
+            return None;
+        }
+        // SAFETY: `display_ptr` and `surface_ptr` come from `eframe::Frame`'s live
+        // Wayland handles during `App::logic`; `Connection` is dropped before returning.
+        let backend = unsafe { Backend::from_foreign_display(display_ptr.cast()) };
+        let conn = Connection::from_backend(backend);
+        let surface_id =
+            unsafe { ObjectId::from_ptr(WlSurface::interface(), surface_ptr.cast()) }.ok()?;
+        let surface = WlSurface::from_id(&conn, surface_id).ok()?;
+        let surface_data = surface.data::<SurfaceData>()?;
+        let output = surface_data.outputs().last()?;
+        let output_data = output.data::<OutputData>()?;
+        let edids = cached_edids();
+
+        Some(output_data.with_output_info(|info| {
+            let name = info
+                .name
+                .clone()
+                .filter(|s| !s.is_empty())
+                .or_else(|| (!info.model.is_empty()).then(|| info.model.clone()))
+                .unwrap_or_else(|| format!("wl-{}", info.id));
+            let rotated = matches!(
+                info.transform,
+                Transform::_90 | Transform::_270 | Transform::Flipped90 | Transform::Flipped270
+            );
+            let (raw_w, raw_h) = (info.physical_size.0 as f64, info.physical_size.1 as f64);
+            let (edid_w, edid_h) = refine_mm_with_edids(&edids, &name, raw_w, raw_h);
+            let (mw, mh) = if rotated {
+                (edid_h, edid_w)
+            } else {
+                (edid_w, edid_h)
+            };
+            let px_per_mm = if mw > 0.0 && mh > 0.0 {
+                if let Some((lw, lh)) = info.logical_size.filter(|&(w, h)| w > 0 && h > 0) {
+                    let scale = if native.is_finite() && native > 0.0 {
+                        native as f64
+                    } else {
+                        1.0
+                    };
+                    super::believable(
+                        (lw as f64 * scale) / mw,
+                        (lh as f64 * scale) / mh,
+                        40.0 / 25.4,
+                        1000.0 / 25.4,
+                    )
+                    .map(|v| v as f32)
+                } else if let Some(mode) = info
+                    .modes
+                    .iter()
+                    .find(|m| m.current)
+                    .or_else(|| info.modes.iter().find(|m| m.preferred))
+                {
+                    let (pw, ph) = if rotated {
+                        (mode.dimensions.1, mode.dimensions.0)
+                    } else {
+                        (mode.dimensions.0, mode.dimensions.1)
+                    };
+                    super::believable(
+                        pw as f64 / mw,
+                        ph as f64 / mh,
+                        40.0 / 25.4,
+                        1000.0 / 25.4,
+                    )
+                    .map(|v| v as f32)
+                } else {
+                    None
+                }
+            } else {
+                None
+            };
+            (name, px_per_mm)
+        }))
+    }
 
     #[derive(Clone, Debug, PartialEq)]
     pub(super) struct Output {
@@ -422,7 +689,12 @@ mod linux {
         pub px_per_mm: Option<f32>,
     }
 
+    #[cfg(test)]
     pub(super) fn parse_xrandr(text: &str) -> Vec<Output> {
+        parse_xrandr_with_edids(text, &[])
+    }
+
+    pub(super) fn parse_xrandr_with_edids(text: &str, edids: &[DrmEdid]) -> Vec<Output> {
         let mut out = Vec::new();
         for line in text.lines() {
             let Some((before_paren, after_paren)) = line.split_once('(') else {
@@ -465,7 +737,12 @@ mod linux {
                 .split_once(')')
                 .and_then(|(_, tail)| parse_mm_pair(tail))
                 .and_then(|(w_mm, h_mm)| {
-                    let (mw, mh) = if rotated { (h_mm, w_mm) } else { (w_mm, h_mm) };
+                    let (edid_w, edid_h) = refine_mm_with_edids(edids, &name, w_mm, h_mm);
+                    let (mw, mh) = if rotated {
+                        (edid_h, edid_w)
+                    } else {
+                        (edid_w, edid_h)
+                    };
                     if mw <= 0.0 || mh <= 0.0 {
                         return None;
                     }
@@ -519,7 +796,7 @@ mod linux {
             .output()
             .ok()
             .filter(|o| o.status.success())
-            .map(|o| parse_xrandr(&String::from_utf8_lossy(&o.stdout)))
+            .map(|o| parse_xrandr_with_edids(&String::from_utf8_lossy(&o.stdout), &cached_edids()))
             .unwrap_or_default();
         if let Ok(mut guard) = lock.lock() {
             *guard = Some((Instant::now(), parsed.clone()));
@@ -892,5 +1169,29 @@ DP-1 disconnected (normal left inverted right x axis y axis)
         let (right, d_right) = linux::pick(&outs, Some((2500.0, 500.0)), 1.0, Some((1920.0, 1080.0))).unwrap();
         assert_eq!(right.name, "eDP");
         assert!((d_right.unwrap() - 5.574).abs() < 0.02);
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn linux_edid_refines_wayland_rounded_cm_dimensions() {
+        let mut edid = [0u8; 128];
+        edid[0..8].copy_from_slice(&[0x00, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x00]);
+        edid[21] = 60; // 60 cm = 600 mm
+        edid[22] = 34; // 34 cm = 340 mm
+        // DTD at 54..72: non-zero pixel clock + 598 x 336 mm (0x256 x 0x150)
+        edid[54] = 0x02;
+        edid[55] = 0x3a;
+        edid[54 + 12] = (598 & 0xff) as u8;
+        edid[54 + 13] = (336 & 0xff) as u8;
+        edid[54 + 14] = (((598 >> 8) as u8) << 4) | ((336 >> 8) as u8);
+
+        let parsed = linux::parse_edid_dimensions("HDMI-A-1", &edid).expect("valid EDID");
+        assert_eq!((parsed.cm_w_mm, parsed.cm_h_mm), (600.0, 340.0));
+        assert_eq!((parsed.exact_w_mm, parsed.exact_h_mm), (598.0, 336.0));
+        // Matches Wayland's "HDMI-1" connector name and refines 600x340 -> 598x336 mm.
+        assert_eq!(
+            linux::refine_mm_with_edids(&[parsed], "HDMI-1", 600.0, 340.0),
+            (598.0, 336.0)
+        );
     }
 }

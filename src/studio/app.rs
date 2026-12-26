@@ -2159,6 +2159,7 @@ impl Studio {
 
 impl eframe::App for Studio {
     fn logic(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
+        self.note_window_frame(ctx, frame);
         self.poll_file_dialog(Some(frame));
         self.poll_export_all();
         if let Some(c) = &mut self.capture {
