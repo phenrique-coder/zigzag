@@ -1399,6 +1399,29 @@ impl Studio {
         b
     }
 
+    /// The design's size as the status bar gives it: its stitches', or with
+    /// a Background, which is as big as the hoop, the other objects'.
+    pub(crate) fn shown_bounds(&self) -> Bounds {
+        if self.ed.doc.background().is_none() {
+            return self.design_bounds();
+        }
+        // (Each object's outline, and as far as its stitches reach past it.)
+        let mut b = Bounds::empty();
+        for s in &self.ed.doc.shapes {
+            if s.background || s.params.kind == Some(zigzag::params::Kind::Skip) || s.params.hidden() {
+                continue;
+            }
+            let own = zigzag::svg::shapes_bounds(std::slice::from_ref(s));
+            if own.is_empty() {
+                continue;
+            }
+            let r = zigzag::design::line_reach(s);
+            b.add(own.min - P::new(r, r));
+            b.add(own.max + P::new(r, r));
+        }
+        b
+    }
+
     /// Keep `doc` as an undo step (see `Editor::push_undo`), saying if
     /// stitches edited by hand had to go.
     pub(crate) fn push_undo(&mut self, doc: Document) {
@@ -1723,7 +1746,9 @@ impl Studio {
         self.set_kind_of(&subjects, kind);
     }
 
-    /// Make those of the objects `of` that can be sewn as `kind` so.
+    /// Make those of the objects `of` that can be sewn as `kind` so. Each has
+    /// the spacing it last had as a stitch whose spacing means the same
+    /// ([`Kind::spaced_as`]).
     pub(crate) fn set_kind_of(&mut self, of: &[usize], kind: Kind) {
         let idx: Vec<usize> = of
             .iter()
@@ -1754,19 +1779,30 @@ impl Studio {
             .filter(|s| kind == Kind::Manual && is_photo(s))
             .map(|s| s.uid)
             .collect();
-        // (Couching's spacing is a triangle's width, a few times a fill's
-        // rows: one carried over to the other is far too wide or too
-        // narrow, so each has the one it last had, or its own default.)
+        // (Couching's spacing is a triangle's width, and a blanket's how far
+        // apart its prongs are, a few times a fill's rows: one carried over
+        // to the other is far too wide or too narrow, so each has the one it
+        // last had, or its own default. Not sewn, it keeps what it has.)
         let kept = &mut self.layout.kind_spacing;
         let rec = self.session.rec;
         let mut spacing: Vec<(usize, Option<f64>)> = Vec::new();
         for &i in &idx {
             let s = &self.ed.doc.shapes[i];
-            let was = s.params.kind.unwrap_or(Kind::Fill) == Kind::Couching;
-            let now = kind == Kind::Couching;
-            if was != now {
-                kept.insert((rec, s.uid, was), s.params.spacing);
-                spacing.push((i, kept.get(&(rec, s.uid, now)).copied().flatten()));
+            let at = |k: Kind| (rec, s.uid, k.spaced_as());
+            // (One that isn't sewn has the spacing of what it was, if that's
+            // been seen.)
+            let was = match s.params.stitch_style() {
+                Kind::Skip => s.params.resume_fill.unwrap_or_else(|| {
+                    [Kind::Couching, Kind::Blanket]
+                        .into_iter()
+                        .find(|&k| s.params.spacing.is_some() && kept.get(&at(k)) == Some(&s.params.spacing))
+                        .unwrap_or(Kind::Fill)
+                }),
+                k => k,
+            };
+            kept.insert(at(was), s.params.spacing);
+            if kind != Kind::Skip && was.spaced_as() != kind.spaced_as() {
+                spacing.push((i, kept.get(&at(kind)).copied().flatten()));
             }
         }
         let done = self.structural(|d| {
@@ -1782,7 +1818,7 @@ impl Studio {
                     // (An open contour's rows are far too wide apart for any
                     // other stitch.)
                     if kind != Kind::Skip && p.stitch_style() == Kind::Contour {
-                        if p.contour_opens() {
+                        if p.contour_opens() && kind.spaced_as() == Kind::Fill {
                             p.spacing = None;
                         }
                         p.open = None;
@@ -2741,6 +2777,18 @@ impl Studio {
         // are now: the machine can change from anywhere.)
         self.settle_limits(&ctx);
         self.apply_limits();
+        // (A Background fills the hoop: changed from wherever, from the
+        // Hoop menu, a machine or an agent, it's drawn again in it.)
+        // (And when an object is hidden or shown. Once the step to undo
+        // that has been kept.)
+        if !self.mid_gesture() && self.ed.doc.background_behind() {
+            if self.ed.editing {
+                ctx.request_repaint();
+            } else if self.ed.doc.follow_background().unwrap_or(false) {
+                self.ed.stable = self.ed.doc.clone();
+                self.ed.dirty = true;
+            }
+        }
         // (What's drawn without the studio to hand asks the frame's layout.)
         crate::theme::set_compact(&ctx, self.prefs.compact);
         if self.prefs.appearance == crate::settings::Appearance::System
@@ -4129,6 +4177,11 @@ impl Studio {
             // Lettering can't be edited point by point: say so (no hint otherwise).
             if self.sel_index().is_some_and(|i| self.ed.doc.traced_path(i)) {
                 self.hud(&painter, rect, live_trace_hint());
+            } else if self.ed.background_alone() {
+                // (Its stitch direction may have.)
+                if self.editable_path().is_none() {
+                    self.hud(&painter, rect, tr("This object has no points to edit."));
+                }
             } else if self.sel_index().is_some() && !self.has_editable_path() {
                 self.hud(
                     &painter,
@@ -4374,6 +4427,11 @@ pub(crate) enum Setting {
     Brush,
     BrushAngle,
     CornerStyle,
+    BlanketStitch,
+    ProngSide,
+    ProngStrokes,
+    BlanketPasses,
+    BlanketPitch,
     AppliqueTack,
     AppliqueCover,
     AppliqueMaterial,
@@ -4389,7 +4447,7 @@ pub(crate) enum Setting {
 }
 
 impl Setting {
-    pub(crate) const ALL: [Setting; 57] = [
+    pub(crate) const ALL: [Setting; 62] = [
         Setting::Angle,
         Setting::Spacing,
         Setting::Len,
@@ -4435,6 +4493,11 @@ impl Setting {
         Setting::Brush,
         Setting::BrushAngle,
         Setting::CornerStyle,
+        Setting::BlanketStitch,
+        Setting::ProngSide,
+        Setting::ProngStrokes,
+        Setting::BlanketPasses,
+        Setting::BlanketPitch,
         Setting::AppliqueTack,
         Setting::AppliqueCover,
         Setting::AppliqueMaterial,
@@ -4462,7 +4525,6 @@ impl Setting {
         let spacing = match kind {
             Kind::Fill | Kind::Tartan => Some(f.fill_spacing),
             Kind::Contour => Some(defaults::CONTOUR_SPACING),
-            Kind::Blanket => Some(defaults::BLANKET_SPACING),
             Kind::Meander => Some(defaults::MEANDER_SPACING),
             Kind::Ripple => Some(defaults::RIPPLE_SPACING),
             Kind::Photo => Some(zigzag::photo::FlashOptions::default().spacing_mm),
@@ -4472,7 +4534,7 @@ impl Setting {
         let (flash, other) = (zigzag::photo::FlashOptions::of(p), zigzag::photo::FlashOptions::of(q));
         let width = |s: &Shape| {
             s.params.width.unwrap_or(match kind {
-                Kind::Blanket => defaults::BLANKET_WIDTH,
+                Kind::Blanket => s.params.blanket_default_width(),
                 Kind::Applique => defaults::APPLIQUE_WIDTH,
                 _ => design::default_satin_width(s),
             })
@@ -4497,6 +4559,11 @@ impl Setting {
             Setting::Border if kind == Kind::Couching => {
                 both(&filled) && p.couching_fills() != q.couching_fills()
             }
+            // (A V stitch's unless it's said is wider than an E stitch's.)
+            Setting::Spacing if kind == Kind::Blanket => {
+                let set = |p: &Params| p.spacing.unwrap_or(p.blanket_default_spacing());
+                set(p) != set(q)
+            }
             Setting::Spacing => p.spacing.or(spacing) != q.spacing.or(spacing),
             Setting::Len if kind == Kind::Fill => p.fill_len(f) != q.fill_len(f),
             Setting::Len => p.len.unwrap_or(len) != q.len.unwrap_or(len),
@@ -4515,20 +4582,20 @@ impl Setting {
             // (A contour's rows: as they're sewn, where both have them.)
             Setting::Follow => kind == Kind::Contour && p.contour_follow() != q.contour_follow(),
             Setting::Rows => {
-                let shape = |p: &Params| p.contour_follow() == zigzag::stitch::contour::Follow::Shape;
+                let shape = |p: &Params| p.contour_round_edges();
                 kind == Kind::Contour && shape(p) && shape(q) && p.contour_flexible() != q.contour_flexible()
             }
             // (Unsaid, it's the shape's: what's said is all there is to go by.)
             Setting::Bends => kind == Kind::Contour && p.bends != q.bends,
             Setting::Rings => {
                 kind == Kind::Contour
-                    && p.spiral != Some(true)
-                    && q.spiral != Some(true)
+                    && p.contour_has_rings()
+                    && q.contour_has_rings()
                     && p.contour_rings() != q.contour_rings()
             }
             Setting::From if kind == Kind::Contour => {
-                p.spiral == Some(true)
-                    && q.spiral == Some(true)
+                p.contour_spiral()
+                    && q.contour_spiral()
                     && p.contour_from_center() != q.contour_from_center()
             }
             // (Couching's way of filling a shape: as it's sewn.)
@@ -4600,6 +4667,24 @@ impl Setting {
             Setting::Brush => {
                 kind == Kind::Satin && both(&satin_on_its_line)
                     && p.satin_brush.unwrap_or_default() != q.satin_brush.unwrap_or_default()
+            }
+            Setting::BlanketStitch => {
+                kind == Kind::Blanket && p.blanket_stitch() != q.blanket_stitch()
+            }
+            Setting::ProngSide => {
+                kind == Kind::Blanket && design::prong_side(a) != design::prong_side(b)
+            }
+            // (Only an E stitch's prongs are sewn over by themselves.)
+            Setting::ProngStrokes => {
+                let e = |s: &Shape| s.params.blanket_stitch() == zigzag::params::BlanketStitch::E;
+                kind == Kind::Blanket && both(&e) && p.prong_strokes.unwrap_or(1) != q.prong_strokes.unwrap_or(1)
+            }
+            Setting::BlanketPasses => {
+                kind == Kind::Blanket && p.blanket_passes.unwrap_or(1) != q.blanket_passes.unwrap_or(1)
+            }
+            Setting::BlanketPitch => {
+                let set = |p: &Params| p.blanket_pitch().unwrap_or(p.blanket_default_pitch());
+                kind == Kind::Blanket && p.blanket_pitch != q.blanket_pitch && set(p) != set(q)
             }
             Setting::AppliqueTack => {
                 kind == Kind::Applique
@@ -4801,6 +4886,8 @@ pub(crate) fn share_changes_with(
         stagger: Stagger, randomness: Randomness, feather: Feather, feather_side: FeatherSide,
         feather_position: FeatherPosition,
         contrast: Contrast, dark: Sews, no_background: Background, tolerance: Tolerance,
+        blanket_stitch: BlanketStitch, prong_side: ProngSide, prong_strokes: ProngStrokes,
+        blanket_passes: BlanketPasses, blanket_pitch: BlanketPitch,
         applique_tack: AppliqueTack, applique_cover: AppliqueCover,
         applique_material: AppliqueMaterial, applique_place_twice: AppliquePlaceTwice
     );
@@ -7373,6 +7460,8 @@ pub(crate) mod tests {
         let (fill, satin) = (of(Kind::Fill), of(Kind::Satin));
         let border = Params { border: Some(true), ..satin.clone() };
         let flat = Params { satin_brush: Some(zigzag::stitch::satin::SatinBrush::Flat), ..border.clone() };
+        // (Its spacing, prongs and pitch said: they'd differ with it else.)
+        let fixed = Params { spacing: Some(4.0), width: Some(3.0), blanket_pitch: Some(2.0), ..of(Kind::Blanket) };
         use Setting as S;
         let cases = [
             (S::Angle, &fill, Params { angle: Some(30.0), ..fill.clone() }),
@@ -7427,6 +7516,11 @@ pub(crate) mod tests {
             (S::Rows, &of(Kind::Contour), Params { rows: Some(Rows::Flexible), ..of(Kind::Contour) }),
             (S::Rings, &of(Kind::Contour), Params { rings: Some(RingJoin::Cut), ..of(Kind::Contour) }),
             (S::Repeats, &of(Kind::Run), Params { repeats: Some(3), ..of(Kind::Run) }),
+            (S::BlanketStitch, &fixed, Params { blanket_stitch: Some(zigzag::params::BlanketStitch::V), ..fixed.clone() }),
+            (S::ProngSide, &of(Kind::Blanket), Params { prong_side: Some(zigzag::params::ProngSide::Outside), ..of(Kind::Blanket) }),
+            (S::ProngStrokes, &of(Kind::Blanket), Params { prong_strokes: Some(3), ..of(Kind::Blanket) }),
+            (S::BlanketPasses, &of(Kind::Blanket), Params { blanket_passes: Some(3), ..of(Kind::Blanket) }),
+            (S::BlanketPitch, &of(Kind::Blanket), Params { blanket_pitch: Some(1.5), ..of(Kind::Blanket) }),
             (S::Cell, &of(Kind::Cross), Params { cell: Some(4.5), ..of(Kind::Cross) }),
             (
                 S::Sett,
