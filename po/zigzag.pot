@@ -5334,7 +5334,7 @@ msgstr ""
 msgid "Preview only. Stitch spacing and machine files stay the same."
 msgstr ""
 
-#: src/studio/chrome.rs src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/simplify.rs
+#: src/studio/chrome.rs src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/settings.rs src/studio/simplify.rs
 msgid "Reset"
 msgstr ""
 
@@ -8293,7 +8293,7 @@ msgstr ""
 msgid "Rotation angle"
 msgstr ""
 
-#: src/studio/layout.rs src/studio/settings.rs src/studio/trace_ui.rs
+#: src/studio/layout.rs src/studio/trace_ui.rs
 msgid "Apply"
 msgstr ""
 
@@ -9096,7 +9096,7 @@ msgstr ""
 msgid "Minimize"
 msgstr ""
 
-#: src/studio/native_menu.rs
+#: src/studio/native_menu.rs src/studio/settings.rs
 msgid "Zoom"
 msgstr ""
 
@@ -10489,10 +10489,6 @@ msgid "Shortcuts"
 msgstr ""
 
 #: src/studio/settings.rs
-msgid "Zoom Keys"
-msgstr ""
-
-#: src/studio/settings.rs
 msgid "Key {key}"
 msgstr ""
 
@@ -10585,31 +10581,11 @@ msgid "Check Now"
 msgstr ""
 
 #: src/studio/settings.rs
-msgid "Screen Size"
+msgid "Screen size"
 msgstr ""
 
 #: src/studio/settings.rs
-msgid "Monitor"
-msgstr ""
-
-#: src/studio/settings.rs
-msgid "Calibrated"
-msgstr ""
-
-#: src/studio/settings.rs
-msgid "Restore Automatic"
-msgstr ""
-
-#: src/studio/settings.rs
-msgid "Length of the {mm} mm ruler above measured with a physical ruler"
-msgstr ""
-
-#: src/studio/settings.rs
-msgid "Measured"
-msgstr ""
-
-#: src/studio/settings.rs
-msgid "Hold a physical ruler against the {mm} mm ruler above and enter its actual length to calibrate Actual Size (100%) for this monitor."
+msgid "Diagonal size of this monitor, used for Actual Size (100%)"
 msgstr ""
 
 #: src/studio/settings.rs
@@ -14507,7 +14483,7 @@ msgid "Zoom %"
 msgstr ""
 
 #: src/studio/zoom.rs
-msgid "Calibrate Screen…"
+msgid "Screen Size…"
 msgstr ""
 
 #: src/studio/zoom.rs

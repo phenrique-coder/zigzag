@@ -5337,7 +5337,7 @@ msgstr "धागे की चौड़ाई"
 msgid "Preview only. Stitch spacing and machine files stay the same."
 msgstr "केवल पूर्वावलोकन के लिए। टाँकों की दूरी और मशीन की फ़ाइलें नहीं बदलतीं।"
 
-#: src/studio/chrome.rs src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/simplify.rs
+#: src/studio/chrome.rs src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/settings.rs src/studio/simplify.rs
 msgid "Reset"
 msgstr "रीसेट करें"
 
@@ -8296,7 +8296,7 @@ msgstr "घुमाएँ"
 msgid "Rotation angle"
 msgstr "घुमाने का एंगल"
 
-#: src/studio/layout.rs src/studio/settings.rs src/studio/trace_ui.rs
+#: src/studio/layout.rs src/studio/trace_ui.rs
 msgid "Apply"
 msgstr "लागू करें"
 
@@ -9099,7 +9099,7 @@ msgstr "बाकी छिपाएँ"
 msgid "Minimize"
 msgstr "मिनिमाइज़ करें"
 
-#: src/studio/native_menu.rs
+#: src/studio/native_menu.rs src/studio/settings.rs
 msgid "Zoom"
 msgstr "ज़ूम"
 
@@ -10493,10 +10493,6 @@ msgid "Shortcuts"
 msgstr "शॉर्टकट"
 
 #: src/studio/settings.rs
-msgid "Zoom Keys"
-msgstr "ज़ूम कुंजियाँ"
-
-#: src/studio/settings.rs
 msgid "Key {key}"
 msgstr "कुंजी {key}"
 
@@ -10589,32 +10585,12 @@ msgid "Check Now"
 msgstr "अभी देखें"
 
 #: src/studio/settings.rs
-msgid "Screen Size"
-msgstr "स्क्रीन का साइज़"
+msgid "Screen size"
+msgstr "स्क्रीन का आकार"
 
 #: src/studio/settings.rs
-msgid "Monitor"
-msgstr "मॉनिटर"
-
-#: src/studio/settings.rs
-msgid "Calibrated"
-msgstr "कैलिब्रेटेड"
-
-#: src/studio/settings.rs
-msgid "Restore Automatic"
-msgstr "स्वचालित बहाल करें"
-
-#: src/studio/settings.rs
-msgid "Length of the {mm} mm ruler above measured with a physical ruler"
-msgstr "असली स्केल से मापी गई ऊपर के {mm} mm स्केल की लंबाई"
-
-#: src/studio/settings.rs
-msgid "Measured"
-msgstr "मापा गया"
-
-#: src/studio/settings.rs
-msgid "Hold a physical ruler against the {mm} mm ruler above and enter its actual length to calibrate Actual Size (100%) for this monitor."
-msgstr "इस मॉनिटर के लिए असली साइज़ (100%) कैलिब्रेट करने हेतु ऊपर के {mm} mm स्केल के सामने असली स्केल रखकर उसकी मापी गई लंबाई दर्ज करें।"
+msgid "Diagonal size of this monitor, used for Actual Size (100%)"
+msgstr "इस मॉनिटर का विकर्ण आकार, वास्तविक आकार (100%) के लिए प्रयुक्त"
 
 #: src/studio/settings.rs
 msgid "Interface size"
@@ -14511,8 +14487,8 @@ msgid "Zoom %"
 msgstr "ज़ूम %"
 
 #: src/studio/zoom.rs
-msgid "Calibrate Screen…"
-msgstr "स्क्रीन कैलिब्रेट करें…"
+msgid "Screen Size…"
+msgstr "स्क्रीन का आकार…"
 
 #: src/studio/zoom.rs
 msgid "Zoom level"

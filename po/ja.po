@@ -5264,7 +5264,7 @@ msgstr "糸の太さ"
 msgid "Preview only. Stitch spacing and machine files stay the same."
 msgstr "プレビューのみ。ステッチの間隔やミシン用ファイルは変わりません。"
 
-#: src/studio/chrome.rs src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/simplify.rs
+#: src/studio/chrome.rs src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/settings.rs src/studio/simplify.rs
 msgid "Reset"
 msgstr "リセット"
 
@@ -8190,7 +8190,7 @@ msgstr "回転"
 msgid "Rotation angle"
 msgstr "回転角度"
 
-#: src/studio/layout.rs src/studio/settings.rs src/studio/trace_ui.rs
+#: src/studio/layout.rs src/studio/trace_ui.rs
 msgid "Apply"
 msgstr "適用"
 
@@ -8989,7 +8989,7 @@ msgstr "ほかを隠す"
 msgid "Minimize"
 msgstr "しまう"
 
-#: src/studio/native_menu.rs
+#: src/studio/native_menu.rs src/studio/settings.rs
 msgid "Zoom"
 msgstr "拡大/縮小"
 
@@ -10360,10 +10360,6 @@ msgid "Shortcuts"
 msgstr "ショートカット"
 
 #: src/studio/settings.rs
-msgid "Zoom Keys"
-msgstr "ズームキー"
-
-#: src/studio/settings.rs
 msgid "Key {key}"
 msgstr "キー {key}"
 
@@ -10456,32 +10452,12 @@ msgid "Check Now"
 msgstr "今すぐ確認"
 
 #: src/studio/settings.rs
-msgid "Screen Size"
+msgid "Screen size"
 msgstr "画面サイズ"
 
 #: src/studio/settings.rs
-msgid "Monitor"
-msgstr "モニター"
-
-#: src/studio/settings.rs
-msgid "Calibrated"
-msgstr "調整済み"
-
-#: src/studio/settings.rs
-msgid "Restore Automatic"
-msgstr "自動に戻す"
-
-#: src/studio/settings.rs
-msgid "Length of the {mm} mm ruler above measured with a physical ruler"
-msgstr "実際の定規で測った上の {mm} mm 定規の長さ"
-
-#: src/studio/settings.rs
-msgid "Measured"
-msgstr "実測値"
-
-#: src/studio/settings.rs
-msgid "Hold a physical ruler against the {mm} mm ruler above and enter its actual length to calibrate Actual Size (100%) for this monitor."
-msgstr "実際の定規を上の {mm} mm 定規に当てて実測値を入力し、このモニターの実寸 (100%) を調整します。"
+msgid "Diagonal size of this monitor, used for Actual Size (100%)"
+msgstr "このモニターの対角サイズ（実寸大 100% に使用）"
 
 #: src/studio/settings.rs
 msgid "Interface size"
@@ -14358,8 +14334,8 @@ msgid "Zoom %"
 msgstr "ズーム %"
 
 #: src/studio/zoom.rs
-msgid "Calibrate Screen…"
-msgstr "画面を調整…"
+msgid "Screen Size…"
+msgstr "画面サイズ…"
 
 #: src/studio/zoom.rs
 msgid "Zoom level"

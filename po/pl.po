@@ -5410,7 +5410,7 @@ msgstr "Grubość nici"
 msgid "Preview only. Stitch spacing and machine files stay the same."
 msgstr "Tylko podgląd. Odstępy między ściegami i pliki maszynowe pozostają bez zmian."
 
-#: src/studio/chrome.rs src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/simplify.rs
+#: src/studio/chrome.rs src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/settings.rs src/studio/simplify.rs
 msgid "Reset"
 msgstr "Resetuj"
 
@@ -8402,7 +8402,7 @@ msgstr "Obróć"
 msgid "Rotation angle"
 msgstr "Kąt obrotu"
 
-#: src/studio/layout.rs src/studio/settings.rs src/studio/trace_ui.rs
+#: src/studio/layout.rs src/studio/trace_ui.rs
 msgid "Apply"
 msgstr "Zastosuj"
 
@@ -9209,7 +9209,7 @@ msgstr "Ukryj pozostałe"
 msgid "Minimize"
 msgstr "Minimalizuj"
 
-#: src/studio/native_menu.rs
+#: src/studio/native_menu.rs src/studio/settings.rs
 msgid "Zoom"
 msgstr "Zmień rozmiar"
 
@@ -10626,10 +10626,6 @@ msgid "Shortcuts"
 msgstr "Skróty"
 
 #: src/studio/settings.rs
-msgid "Zoom Keys"
-msgstr "Klawisze powiększenia"
-
-#: src/studio/settings.rs
 msgid "Key {key}"
 msgstr "Klawisz {key}"
 
@@ -10722,32 +10718,12 @@ msgid "Check Now"
 msgstr "Sprawdź teraz"
 
 #: src/studio/settings.rs
-msgid "Screen Size"
+msgid "Screen size"
 msgstr "Rozmiar ekranu"
 
 #: src/studio/settings.rs
-msgid "Monitor"
-msgstr "Monitor"
-
-#: src/studio/settings.rs
-msgid "Calibrated"
-msgstr "Skalibrowano"
-
-#: src/studio/settings.rs
-msgid "Restore Automatic"
-msgstr "Przywróć automatyczne"
-
-#: src/studio/settings.rs
-msgid "Length of the {mm} mm ruler above measured with a physical ruler"
-msgstr "Długość powyższej linijki {mm} mm zmierzona fizyczną linijką"
-
-#: src/studio/settings.rs
-msgid "Measured"
-msgstr "Zmierzono"
-
-#: src/studio/settings.rs
-msgid "Hold a physical ruler against the {mm} mm ruler above and enter its actual length to calibrate Actual Size (100%) for this monitor."
-msgstr "Przyłóż fizyczną linijkę do powyższej linijki {mm} mm i wpisz zmierzoną długość, aby skalibrować rozmiar rzeczywisty (100%) dla tego monitora."
+msgid "Diagonal size of this monitor, used for Actual Size (100%)"
+msgstr "Przekątna tego monitora, używana dla Rzeczywistego rozmiaru (100%)"
 
 #: src/studio/settings.rs
 msgid "Interface size"
@@ -14664,8 +14640,8 @@ msgid "Zoom %"
 msgstr "Powiększenie %"
 
 #: src/studio/zoom.rs
-msgid "Calibrate Screen…"
-msgstr "Kalibruj ekran…"
+msgid "Screen Size…"
+msgstr "Rozmiar ekranu…"
 
 #: src/studio/zoom.rs
 msgid "Zoom level"

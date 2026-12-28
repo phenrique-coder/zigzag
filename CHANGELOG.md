@@ -46,10 +46,11 @@
   changed. Pieces made before stay as they were.
 - Agents: `add_shape_around` and `unlink_shape`, and `around_distance_mm`
   and `around_gap_mm` in `set_object`.
-- **Calibrate Screen…** in the status bar's zoom menu (or **Settings ›
-  General › Screen Size**) calibrates **View › Actual Size** (`100%`)
-  against a physical ruler for each monitor, and Linux now reads your
-  monitor's size automatically on both Wayland and X11.
+- **Screen size** in **Settings › General** (and **Screen Size…** in the
+  status bar's zoom menu) lets you set each monitor's diagonal size in
+  inches so **View › Actual Size** (`100%`) matches real dimensions, and
+  Linux now reads your monitor's size automatically on both Wayland and
+  X11.
 
 ## 0.1.28 — 2026-12-24
 

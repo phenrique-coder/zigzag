@@ -5337,7 +5337,7 @@ msgstr "সুতার প্রস্থ"
 msgid "Preview only. Stitch spacing and machine files stay the same."
 msgstr "শুধু প্রিভিউর জন্য। সেলাইয়ের ব্যবধান ও মেশিনের ফাইল অপরিবর্তিত থাকে।"
 
-#: src/studio/chrome.rs src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/simplify.rs
+#: src/studio/chrome.rs src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/settings.rs src/studio/simplify.rs
 msgid "Reset"
 msgstr "রিসেট"
 
@@ -8296,7 +8296,7 @@ msgstr "ঘোরান"
 msgid "Rotation angle"
 msgstr "ঘোরানোর অ্যাঙ্গেল"
 
-#: src/studio/layout.rs src/studio/settings.rs src/studio/trace_ui.rs
+#: src/studio/layout.rs src/studio/trace_ui.rs
 msgid "Apply"
 msgstr "প্রয়োগ করুন"
 
@@ -9099,7 +9099,7 @@ msgstr "অন্যগুলো লুকান"
 msgid "Minimize"
 msgstr "মিনিমাইজ"
 
-#: src/studio/native_menu.rs
+#: src/studio/native_menu.rs src/studio/settings.rs
 msgid "Zoom"
 msgstr "জুম"
 
@@ -10493,10 +10493,6 @@ msgid "Shortcuts"
 msgstr "শর্টকাট"
 
 #: src/studio/settings.rs
-msgid "Zoom Keys"
-msgstr "জুম কী"
-
-#: src/studio/settings.rs
 msgid "Key {key}"
 msgstr "{key} কী"
 
@@ -10589,32 +10585,12 @@ msgid "Check Now"
 msgstr "এখনই দেখুন"
 
 #: src/studio/settings.rs
-msgid "Screen Size"
-msgstr "স্ক্রিনের মাপ"
+msgid "Screen size"
+msgstr "স্ক্রিনের আকার"
 
 #: src/studio/settings.rs
-msgid "Monitor"
-msgstr "মনিটর"
-
-#: src/studio/settings.rs
-msgid "Calibrated"
-msgstr "ক্যালিব্রেটেড"
-
-#: src/studio/settings.rs
-msgid "Restore Automatic"
-msgstr "স্বয়ংক্রিয় ফিরিয়ে আনুন"
-
-#: src/studio/settings.rs
-msgid "Length of the {mm} mm ruler above measured with a physical ruler"
-msgstr "আসল স্কেল দিয়ে মাপা উপরের {mm} mm স্কেলের দৈর্ঘ্য"
-
-#: src/studio/settings.rs
-msgid "Measured"
-msgstr "মাপা দৈর্ঘ্য"
-
-#: src/studio/settings.rs
-msgid "Hold a physical ruler against the {mm} mm ruler above and enter its actual length to calibrate Actual Size (100%) for this monitor."
-msgstr "এই মনিটরের আসল মাপ (100%) ক্যালিব্রেট করতে উপরের {mm} mm স্কেলের পাশে একটি আসল স্কেল ধরে মাপা দৈর্ঘ্য লিখুন।"
+msgid "Diagonal size of this monitor, used for Actual Size (100%)"
+msgstr "এই মনিটরের কর্ণ আকার, প্রকৃত আকার (100%)-এর জন্য ব্যবহৃত"
 
 #: src/studio/settings.rs
 msgid "Interface size"
@@ -14511,8 +14487,8 @@ msgid "Zoom %"
 msgstr "জুম %"
 
 #: src/studio/zoom.rs
-msgid "Calibrate Screen…"
-msgstr "স্ক্রিন ক্যালিব্রেট করুন…"
+msgid "Screen Size…"
+msgstr "স্ক্রিনের আকার…"
 
 #: src/studio/zoom.rs
 msgid "Zoom level"

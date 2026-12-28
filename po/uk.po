@@ -5616,7 +5616,7 @@ msgstr "Товщина нитки"
 msgid "Preview only. Stitch spacing and machine files stay the same."
 msgstr "Лише для перегляду. Відстань між стібками й машинні файли не змінюються."
 
-#: src/studio/chrome.rs src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/simplify.rs
+#: src/studio/chrome.rs src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/settings.rs src/studio/simplify.rs
 msgid "Reset"
 msgstr "Скинути"
 
@@ -8701,7 +8701,7 @@ msgstr "Обертання"
 msgid "Rotation angle"
 msgstr "Кут обертання"
 
-#: src/studio/layout.rs src/studio/settings.rs src/studio/trace_ui.rs
+#: src/studio/layout.rs src/studio/trace_ui.rs
 msgid "Apply"
 msgstr "Застосувати"
 
@@ -9554,7 +9554,7 @@ msgstr "Сховати інші"
 msgid "Minimize"
 msgstr "Згорнути"
 
-#: src/studio/native_menu.rs
+#: src/studio/native_menu.rs src/studio/settings.rs
 msgid "Zoom"
 msgstr "Масштабувати"
 
@@ -11029,10 +11029,6 @@ msgstr "Тема"
 msgid "Shortcuts"
 msgstr "Клавіатурні скорочення"
 
-#: src/studio/settings.rs
-msgid "Zoom Keys"
-msgstr "Клавіші масштабування"
-
 #, python-brace-format
 #: src/studio/settings.rs
 msgid "Key {key}"
@@ -11130,32 +11126,12 @@ msgid "Check Now"
 msgstr "Перевірити зараз"
 
 #: src/studio/settings.rs
-msgid "Screen Size"
+msgid "Screen size"
 msgstr "Розмір екрана"
 
 #: src/studio/settings.rs
-msgid "Monitor"
-msgstr "Монітор"
-
-#: src/studio/settings.rs
-msgid "Calibrated"
-msgstr "Відкалібровано"
-
-#: src/studio/settings.rs
-msgid "Restore Automatic"
-msgstr "Відновити автоматично"
-
-#: src/studio/settings.rs
-msgid "Length of the {mm} mm ruler above measured with a physical ruler"
-msgstr "Довжина лінійки {mm} мм вище, виміряна фізичною лінійкою"
-
-#: src/studio/settings.rs
-msgid "Measured"
-msgstr "Виміряно"
-
-#: src/studio/settings.rs
-msgid "Hold a physical ruler against the {mm} mm ruler above and enter its actual length to calibrate Actual Size (100%) for this monitor."
-msgstr "Прикладіть фізичну лінійку до лінійки {mm} мм вище та введіть її реальну довжину, щоб відкалібрувати фактичний розмір (100%) для цього монітора."
+msgid "Diagonal size of this monitor, used for Actual Size (100%)"
+msgstr "Діагональ цього монітора, використовується для Реального розміру (100%)"
 
 #: src/studio/settings.rs
 msgid "Interface size"
@@ -15224,8 +15200,8 @@ msgid "Zoom %"
 msgstr "Масштаб, %"
 
 #: src/studio/zoom.rs
-msgid "Calibrate Screen…"
-msgstr "Калібрувати екран…"
+msgid "Screen Size…"
+msgstr "Розмір екрана…"
 
 #: src/studio/zoom.rs
 msgid "Zoom level"

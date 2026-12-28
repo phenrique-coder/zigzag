@@ -5264,7 +5264,7 @@ msgstr "실 굵기"
 msgid "Preview only. Stitch spacing and machine files stay the same."
 msgstr "미리보기에만 적용됩니다. 스티치 간격과 기계용 파일은 변경되지 않습니다."
 
-#: src/studio/chrome.rs src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/simplify.rs
+#: src/studio/chrome.rs src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/settings.rs src/studio/simplify.rs
 msgid "Reset"
 msgstr "재설정"
 
@@ -8190,7 +8190,7 @@ msgstr "회전"
 msgid "Rotation angle"
 msgstr "회전 각도"
 
-#: src/studio/layout.rs src/studio/settings.rs src/studio/trace_ui.rs
+#: src/studio/layout.rs src/studio/trace_ui.rs
 msgid "Apply"
 msgstr "적용"
 
@@ -8989,7 +8989,7 @@ msgstr "기타 가리기"
 msgid "Minimize"
 msgstr "최소화"
 
-#: src/studio/native_menu.rs
+#: src/studio/native_menu.rs src/studio/settings.rs
 msgid "Zoom"
 msgstr "확대/축소"
 
@@ -10360,10 +10360,6 @@ msgid "Shortcuts"
 msgstr "단축키"
 
 #: src/studio/settings.rs
-msgid "Zoom Keys"
-msgstr "확대/축소 키"
-
-#: src/studio/settings.rs
 msgid "Key {key}"
 msgstr "키 {key}"
 
@@ -10456,32 +10452,12 @@ msgid "Check Now"
 msgstr "지금 확인"
 
 #: src/studio/settings.rs
-msgid "Screen Size"
+msgid "Screen size"
 msgstr "화면 크기"
 
 #: src/studio/settings.rs
-msgid "Monitor"
-msgstr "모니터"
-
-#: src/studio/settings.rs
-msgid "Calibrated"
-msgstr "보정됨"
-
-#: src/studio/settings.rs
-msgid "Restore Automatic"
-msgstr "자동으로 복원"
-
-#: src/studio/settings.rs
-msgid "Length of the {mm} mm ruler above measured with a physical ruler"
-msgstr "실제 자로 측정한 위 {mm} mm 자의 길이"
-
-#: src/studio/settings.rs
-msgid "Measured"
-msgstr "측정값"
-
-#: src/studio/settings.rs
-msgid "Hold a physical ruler against the {mm} mm ruler above and enter its actual length to calibrate Actual Size (100%) for this monitor."
-msgstr "이 모니터의 실제 크기(100%)를 보정하려면 위 {mm} mm 자에 실제 자를 대고 측정한 길이를 입력하세요."
+msgid "Diagonal size of this monitor, used for Actual Size (100%)"
+msgstr "이 모니터의 대각선 크기(실제 크기 100%에 사용)"
 
 #: src/studio/settings.rs
 msgid "Interface size"
@@ -14358,8 +14334,8 @@ msgid "Zoom %"
 msgstr "확대/축소 %"
 
 #: src/studio/zoom.rs
-msgid "Calibrate Screen…"
-msgstr "화면 보정…"
+msgid "Screen Size…"
+msgstr "화면 크기…"
 
 #: src/studio/zoom.rs
 msgid "Zoom level"

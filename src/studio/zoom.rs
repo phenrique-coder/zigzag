@@ -43,48 +43,36 @@ pub const FIRST_KEYS: [u32; 2] = [300, 600];
 /// The zooms a key may be set to, in percent.
 pub const KEY_RANGE: std::ops::RangeInclusive<u32> = 25..=2000;
 
-/// Sensible bounds for a multiplicative correction to a display's reported size.
-pub const SCALE_RANGE: std::ops::RangeInclusive<f32> = 0.25..=4.0;
+/// Sensible bounds for a monitor's diagonal size, in inches.
+pub const DIAGONAL_IN_RANGE: std::ops::RangeInclusive<f32> = 5.0..=150.0;
 
-/// Sensible bounds for manual monitor calibration when a display reports no size, in PPI.
-pub const PPI_RANGE: std::ops::RangeInclusive<f32> = 30.0..=1000.0;
-
-/// Manual screen calibration saved for a physical monitor.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum ScreenCalibration {
-    /// Multiplicative correction to the display's reported automatic density
-    /// (`device_per_mm * factor`), so changing OS display scaling or backing
-    /// resolution keeps 100% accurate.
-    Scale(f32),
-    /// Device-pixel PPI for displays that don't report their physical size.
-    Ppi(f32),
+/// Format a monitor's diagonal size in inches (`"27"`, `"16.2"`).
+pub fn fmt_screen_inches(v: f32) -> String {
+    let r = (v * 10.0).round() / 10.0;
+    if (r - r.round()).abs() < 0.05 {
+        format!("{:.0}", r.round())
+    } else {
+        format!("{r:.1}")
+    }
 }
 
-impl ScreenCalibration {
-    pub fn from_json(v: &serde_json::Value) -> Option<Self> {
-        if let Some(s) = v
-            .get("scale")
-            .and_then(|x| x.as_f64())
-            .map(|n| n as f32)
-            .filter(|s| s.is_finite() && SCALE_RANGE.contains(s))
-        {
-            return Some(Self::Scale(s));
-        }
-        let ppi = v
-            .get("ppi")
-            .and_then(|x| x.as_f64())
-            .or_else(|| v.as_f64())
-            .map(|n| n as f32)
-            .filter(|p| p.is_finite() && PPI_RANGE.contains(p))?;
-        Some(Self::Ppi(ppi))
-    }
-
-    pub fn to_json(self) -> serde_json::Value {
-        match self {
-            Self::Scale(s) => serde_json::json!({ "scale": s }),
-            Self::Ppi(p) => serde_json::json!({ "ppi": p }),
-        }
-    }
+/// Parse a typed diagonal screen size in inches (`"27"`, `"27\""`, `"16.2 in"`, `"15,6"`).
+pub fn parse_screen_inches(s: &str) -> Option<f32> {
+    let t = s
+        .trim()
+        .trim_end_matches(|c: char| matches!(c, '"' | '″' | '”'))
+        .trim();
+    let t = t
+        .strip_suffix("in.")
+        .or_else(|| t.strip_suffix("IN."))
+        .or_else(|| t.strip_suffix("in"))
+        .or_else(|| t.strip_suffix("IN"))
+        .unwrap_or(t)
+        .trim()
+        .replace(',', ".");
+    t.parse::<f32>()
+        .ok()
+        .filter(|v| v.is_finite() && DIAGONAL_IN_RANGE.contains(v))
 }
 
 #[derive(Default)]
@@ -92,8 +80,12 @@ pub struct Zoom {
     /// The display's device pixels to a millimetre, as last measured:
     /// `None` when it doesn't say (the fallback is used).
     device_per_mm: Option<f32>,
-    /// Manual calibration for the current monitor.
-    calibration: Option<ScreenCalibration>,
+    /// The display's current backing pixel dimensions `(width, height)`,
+    /// used to convert a physical diagonal size in inches into device pixels
+    /// per millimetre across display scaling changes.
+    monitor_px: Option<(f32, f32)>,
+    /// Manual diagonal size override for the current monitor, in inches.
+    screen_inches: Option<f32>,
     /// Stable hardware identifier of the monitor the window is currently on.
     monitor_id: String,
     /// Human-readable name of the monitor the window is currently on.
@@ -126,20 +118,35 @@ impl Zoom {
         self.device_per_mm.unwrap_or(FALLBACK_POINTS_PER_MM * native)
     }
 
-    /// Device pixels to a millimetre under `cal`.
-    fn device_per_mm_with(&self, cal: Option<ScreenCalibration>) -> f32 {
-        let auto = self.automatic_device_per_mm();
-        match cal {
-            Some(ScreenCalibration::Scale(k)) if k.is_finite() && k > 0.0 => auto * k,
-            Some(ScreenCalibration::Ppi(ppi)) if ppi.is_finite() && ppi > 0.0 => ppi / MM_PER_INCH,
-            _ => auto,
+    /// The monitor's reported diagonal size in inches, when both its pixel
+    /// dimensions and physical density are known.
+    fn reported_diagonal_inches(&self) -> Option<f32> {
+        let (w, h) = self.monitor_px?;
+        let dpmm = self.device_per_mm?;
+        if w <= 0.0 || h <= 0.0 || dpmm <= 0.0 {
+            return None;
         }
+        let diag_in = w.hypot(h) / (dpmm * MM_PER_INCH);
+        (diag_in.is_finite() && DIAGONAL_IN_RANGE.contains(&diag_in)).then_some(diag_in)
+    }
+
+    /// Device pixels to a millimetre when a manual diagonal size `inches` is set.
+    fn device_per_mm_with(&self, inches: Option<f32>) -> f32 {
+        if let (Some(diag_in), Some((w, h))) = (inches, self.monitor_px)
+            && diag_in.is_finite()
+            && DIAGONAL_IN_RANGE.contains(&diag_in)
+            && w > 0.0
+            && h > 0.0
+        {
+            return w.hypot(h) / (diag_in * MM_PER_INCH);
+        }
+        self.automatic_device_per_mm()
     }
 
     /// The effective device pixels to a millimetre on the current monitor,
-    /// preferring manual calibration when set.
+    /// preferring the manual diagonal size when set.
     fn effective_device_per_mm(&self) -> f32 {
-        self.device_per_mm_with(self.calibration)
+        self.device_per_mm_with(self.screen_inches)
     }
 
     /// The window's points to a millimetre of the screen.
@@ -189,10 +196,12 @@ impl Studio {
                 self.zoom.wayland_looked = Some(now);
                 let changed = self.zoom.monitor_id != probe.id
                     || self.zoom.monitor_name != probe.name
-                    || self.zoom.device_per_mm != probe.px_per_mm;
+                    || self.zoom.device_per_mm != probe.px_per_mm
+                    || self.zoom.monitor_px != probe.px_size;
                 self.zoom.monitor_id = probe.id;
                 self.zoom.monitor_name = probe.name;
                 self.zoom.device_per_mm = probe.px_per_mm;
+                self.zoom.monitor_px = probe.px_size;
                 self.sync_display_calibration();
                 if changed {
                     ctx.request_repaint();
@@ -233,6 +242,11 @@ impl Studio {
             self.zoom.monitor_id = probe.id;
             self.zoom.monitor_name = probe.name;
             self.zoom.device_per_mm = probe.px_per_mm;
+            self.zoom.monitor_px = probe.px_size.or_else(|| {
+                mon_pt
+                    .filter(|&(w, h)| w.is_finite() && h.is_finite() && w > 0.0 && h > 0.0)
+                    .map(|(w, h)| (w * native, h * native))
+            });
         }
         self.sync_display_calibration();
     }
@@ -252,77 +266,29 @@ impl Studio {
         self.zoom.monitor_name.as_deref()
     }
 
-    /// Whether the display said how large it is or was calibrated manually
+    /// The monitor's automatically reported diagonal size in inches, if known.
+    pub(crate) fn reported_screen_inches(&self) -> Option<f32> {
+        self.zoom.reported_diagonal_inches()
+    }
+
+    /// Whether the display said how large it is or was given a size manually
     /// (100% is a guess when neither holds).
     pub(crate) fn screen_measured(&self) -> bool {
-        self.zoom.calibration.is_some() || self.zoom.device_per_mm.is_some()
+        self.screen_calibrated() || self.zoom.device_per_mm.is_some()
     }
 
-    /// Whether the current monitor has a manual calibration.
+    /// Whether the current monitor has a manual screen size override in effect.
     pub(crate) fn screen_calibrated(&self) -> bool {
-        self.zoom.calibration.is_some()
+        self.zoom.screen_inches.is_some() && self.zoom.monitor_px.is_some()
     }
 
-    /// Refresh cached calibration after `prefs.display_calibration` changes.
+    /// Refresh cached override after `prefs.display_inches` changes.
     pub(crate) fn sync_display_calibration(&mut self) {
-        self.zoom.calibration = self
+        self.zoom.screen_inches = self
             .prefs
-            .display_calibration
+            .display_inches
             .get(self.monitor_key())
             .copied();
-    }
-
-    /// Window points per millimetre for `prefs` at `ppp` pixels-per-point.
-    pub(crate) fn screen_points_per_mm_for(
-        &self,
-        prefs: &crate::settings::Prefs,
-        ppp: f32,
-    ) -> f32 {
-        let cal = prefs.display_calibration.get(self.monitor_key()).copied();
-        let ppp = if ppp > 0.0 { ppp } else { 1.0 };
-        self.zoom.device_per_mm_with(cal) / ppp
-    }
-
-    /// Save a ruler measurement (`measured_mm` measured against a `ruler_mm`
-    /// on-screen ruler) into `prefs` for the current monitor. When the display
-    /// reports its size, saves a multiplicative correction to the automatic
-    /// value so changing display scaling keeps the calibration accurate;
-    /// otherwise saves a device-pixel PPI fallback.
-    pub(crate) fn calibrate_screen_in_prefs(
-        &self,
-        prefs: &mut crate::settings::Prefs,
-        ruler_mm: f64,
-        measured_mm: f64,
-    ) {
-        if !ruler_mm.is_finite() || !measured_mm.is_finite() || ruler_mm <= 0.0 || measured_mm <= 0.0
-        {
-            return;
-        }
-        let ratio = (ruler_mm / measured_mm) as f32;
-        let key = self.monitor_key().to_string();
-        let existing = prefs.display_calibration.get(&key).copied();
-        let auto_dpmm = self.zoom.automatic_device_per_mm();
-        let next = if self.zoom.device_per_mm.is_some() {
-            let cur_scale = match existing {
-                Some(ScreenCalibration::Scale(k)) if k.is_finite() && k > 0.0 => k,
-                Some(ScreenCalibration::Ppi(p)) if p.is_finite() && p > 0.0 && auto_dpmm > 0.0 => {
-                    (p / MM_PER_INCH) / auto_dpmm
-                }
-                _ => 1.0,
-            };
-            ScreenCalibration::Scale(
-                (cur_scale * ratio).clamp(*SCALE_RANGE.start(), *SCALE_RANGE.end()),
-            )
-        } else {
-            let auto_ppi = auto_dpmm * MM_PER_INCH;
-            let cur_ppi = match existing {
-                Some(ScreenCalibration::Ppi(p)) if p.is_finite() && p > 0.0 => p,
-                Some(ScreenCalibration::Scale(k)) if k.is_finite() && k > 0.0 => auto_ppi * k,
-                _ => auto_ppi,
-            };
-            ScreenCalibration::Ppi((cur_ppi * ratio).clamp(*PPI_RANGE.start(), *PPI_RANGE.end()))
-        };
-        prefs.display_calibration.insert(key, next);
     }
 
     /// The view's zoom in percent: 100 is the design's real size.
@@ -463,8 +429,7 @@ impl Studio {
                     ui.close();
                 }
                 menu_separator(ui);
-                if menu_row(ui, RowIcon::None, tr("Calibrate Screen…"), "", false, true).clicked()
-                {
+                if menu_row(ui, RowIcon::None, tr("Screen Size…"), "", false, true).clicked() {
                     calibrate = true;
                     ui.close();
                 }
@@ -508,6 +473,7 @@ struct DisplayProbe {
     id: String,
     name: Option<String>,
     px_per_mm: Option<f32>,
+    px_size: Option<(f32, f32)>,
 }
 
 /// Query a stable hardware monitor identifier, a human-readable display name,
@@ -520,6 +486,9 @@ fn query_display(
     native: f32,
     mon_size: Option<(f32, f32)>,
 ) -> DisplayProbe {
+    let fallback_px = mon_size
+        .filter(|&(w, h)| w.is_finite() && h.is_finite() && w > 0.0 && h > 0.0)
+        .map(|(w, h)| (w * native, h * native));
     #[cfg(target_os = "macos")]
     {
         mac::query(at, native)
@@ -531,6 +500,7 @@ fn query_display(
             id: fallback_display_id(native, mon_size),
             name: None,
             px_per_mm: None,
+            px_size: fallback_px,
         })
     }
     #[cfg(target_os = "linux")]
@@ -539,6 +509,7 @@ fn query_display(
             id: fallback_display_id(native, mon_size),
             name: None,
             px_per_mm: None,
+            px_size: fallback_px,
         })
     }
     #[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux")))]
@@ -548,6 +519,7 @@ fn query_display(
             id: fallback_display_id(native, mon_size),
             name: None,
             px_per_mm: None,
+            px_size: fallback_px,
         }
     }
 }
@@ -723,42 +695,91 @@ mod linux {
     }
 
     fn norm_connector(s: &str) -> String {
-        s.to_ascii_lowercase()
-            .replace("-a-", "-")
-            .replace("-b-", "-")
+        let lower = s.to_ascii_lowercase();
+        if lower == "edp" {
+            return "edp-1".to_string();
+        }
+        let lower = if let Some(rest) = lower.strip_prefix("displayport-") {
+            format!("dp-{rest}")
+        } else if let Some(rest) = lower
+            .strip_prefix("hdmi-a-")
+            .or_else(|| lower.strip_prefix("hdmi-b-"))
+        {
+            format!("hdmi-{rest}")
+        } else if let Some(rest) = lower
+            .strip_prefix("dvi-i-")
+            .or_else(|| lower.strip_prefix("dvi-d-"))
+            .or_else(|| lower.strip_prefix("dvi-a-"))
+        {
+            format!("dvi-{rest}")
+        } else {
+            lower
+        };
+        lower
     }
 
-    fn connector_family(s: &str) -> &str {
-        s.split('-').next().unwrap_or(s)
+    fn split_connector(norm: &str) -> (&str, Option<u32>) {
+        if let Some((fam, num)) = norm.rsplit_once('-')
+            && let Ok(n) = num.parse::<u32>()
+        {
+            return (fam, Some(n));
+        }
+        (norm, None)
     }
 
-    /// Match a connector (`"HDMI-1"`, `"HDMI-A-0"`, `"eDP-1"`) to its DRM EDID
-    /// record, returning `(hardware_id, model_name, refined_w_mm, refined_h_mm)`.
-    /// If two simultaneously connected monitors share the exact same unserialized
-    /// EDID hardware ID, disambiguates them by normalized connector so each keeps
-    /// its own calibration while single/serialized monitors stay port-independent.
+    fn edid_dimensions_compatible(info: &EdidInfo, w_mm: f64, h_mm: f64) -> bool {
+        if w_mm <= 0.0 || h_mm <= 0.0 || info.cm_w_mm <= 0.0 || info.cm_h_mm <= 0.0 {
+            return true;
+        }
+        let normal = (info.cm_w_mm - w_mm).abs() <= 15.0 && (info.cm_h_mm - h_mm).abs() <= 15.0;
+        let rotated = (info.cm_w_mm - h_mm).abs() <= 15.0 && (info.cm_h_mm - w_mm).abs() <= 15.0;
+        normal || rotated
+    }
+
+    /// Match a connector (`"HDMI-1"`, `"HDMI-A-0"`, `"DisplayPort-0"`, `"eDP-1"`)
+    /// to its DRM EDID record, returning `(hardware_id, model_name, refined_w_mm, refined_h_mm)`.
+    /// When `zero_based` is true (e.g. X11 `xf86-video-amdgpu` numbering ports from 0
+    /// while `/sys/class/drm` numbers them from 1), shifts the connector index by +1
+    /// before matching. Always verifies reported physical dimensions against EDID cm
+    /// dimensions so a port-numbering mismatch cannot attach the wrong monitor's EDID.
     pub(super) fn match_edid(
         edids: &[DrmEdid],
         connector_name: &str,
         w_mm: f64,
         h_mm: f64,
+        zero_based: bool,
     ) -> (Option<String>, Option<String>, f64, f64) {
         if edids.is_empty() {
             return (None, None, w_mm, h_mm);
         }
-        let wanted = norm_connector(connector_name);
+        let raw_norm = norm_connector(connector_name);
+        let (fam, idx) = split_connector(&raw_norm);
+        let shifted = if zero_based {
+            idx.map(|n| format!("{fam}-{}", n + 1))
+                .unwrap_or_else(|| raw_norm.clone())
+        } else {
+            raw_norm.clone()
+        };
         let found = edids
             .iter()
-            .find(|e| norm_connector(&e.connector) == wanted)
+            .find(|e| {
+                norm_connector(&e.connector) == shifted
+                    && edid_dimensions_compatible(&e.info, w_mm, h_mm)
+            })
             .or_else(|| {
-                let fam = connector_family(&wanted);
-                edids.iter().find(|e| {
-                    connector_family(&norm_connector(&e.connector)) == fam
-                        && w_mm > 0.0
-                        && h_mm > 0.0
-                        && (e.info.cm_w_mm - w_mm).abs() <= 12.0
-                        && (e.info.cm_h_mm - h_mm).abs() <= 12.0
-                })
+                (w_mm > 0.0 && h_mm > 0.0).then(|| {
+                    let mut matches = edids.iter().filter(|e| {
+                        split_connector(&norm_connector(&e.connector)).0 == fam
+                            && edid_dimensions_compatible(&e.info, w_mm, h_mm)
+                    });
+                    let first = matches.next()?;
+                    // Only accept a family+size fallback when unambiguous.
+                    if matches.next().is_some() {
+                        None
+                    } else {
+                        Some(first)
+                    }
+                })?
             });
         let Some(e) = found else {
             return (None, None, w_mm, h_mm);
@@ -772,17 +793,34 @@ mod linux {
         } else {
             e.info.hardware_id.clone()
         };
-        let (rw, rh) = match (e.info.exact_w_mm, e.info.exact_h_mm) {
-            (Some(ew), Some(eh))
-                if w_mm <= 0.0
-                    || ((e.info.cm_w_mm - w_mm).abs() <= 15.0
-                        && (e.info.cm_h_mm - h_mm).abs() <= 15.0) =>
-            {
-                (ew, eh)
-            }
-            _ => (w_mm, h_mm),
-        };
+        let (rw, rh) = refine_mm_with_edid(&e.info, w_mm, h_mm);
         (Some(hw_id), e.info.model_name.clone(), rw, rh)
+    }
+
+    fn refine_mm_with_edid(info: &EdidInfo, w_mm: f64, h_mm: f64) -> (f64, f64) {
+        match (info.exact_w_mm, info.exact_h_mm) {
+            (Some(ew), Some(eh)) if edid_dimensions_compatible(info, w_mm, h_mm) => (ew, eh),
+            _ if w_mm > 0.0 && h_mm > 0.0 => (w_mm, h_mm),
+            _ if info.cm_w_mm > 0.0 && info.cm_h_mm > 0.0 => (info.cm_w_mm, info.cm_h_mm),
+            _ => (w_mm, h_mm),
+        }
+    }
+
+    fn parse_hex_bytes(hex: &str, out: &mut Vec<u8>) -> bool {
+        let s = hex.trim();
+        if s.is_empty() || s.len() % 2 != 0 || !s.bytes().all(|b| b.is_ascii_hexdigit()) {
+            return false;
+        }
+        for pair in s.as_bytes().chunks_exact(2) {
+            let Ok(txt) = std::str::from_utf8(pair) else {
+                return false;
+            };
+            let Ok(b) = u8::from_str_radix(txt, 16) else {
+                return false;
+            };
+            out.push(b);
+        }
+        true
     }
 
     fn read_drm_edids_blocking() -> Vec<DrmEdid> {
@@ -871,7 +909,7 @@ mod linux {
                     let new_outputs = if spawn_xrandr {
                         Some(
                             Command::new("xrandr")
-                                .arg("--current")
+                                .arg("--props")
                                 .stdin(Stdio::null())
                                 .stderr(Stdio::null())
                                 .output()
@@ -957,7 +995,7 @@ mod linux {
             );
             let (raw_w, raw_h) = (info.physical_size.0 as f64, info.physical_size.1 as f64);
             let (edid_id, edid_model, edid_w, edid_h) =
-                match_edid(&edids, &connector, raw_w, raw_h);
+                match_edid(&edids, &connector, raw_w, raw_h, false);
             let id = edid_id.unwrap_or_else(|| {
                 if !info.make.is_empty() || !info.model.is_empty() {
                     format!(
@@ -970,38 +1008,41 @@ mod linux {
                     format!("linux:{connector}")
                 }
             });
-            let wl_model = (!info.model.trim().is_empty()).then(|| info.model.trim().to_string());
+            let wl_model = (!info.model.trim().is_empty()
+                && !info.model.trim().starts_with("0x")
+                && !info.model.trim().starts_with("0X"))
+            .then(|| info.model.trim().to_string());
             let name = edid_model.or(wl_model).or_else(|| Some(connector));
             let (mw, mh) = if rotated {
                 (edid_h, edid_w)
             } else {
                 (edid_w, edid_h)
             };
+            let px_size = if let Some((lw, lh)) = info.logical_size.filter(|&(w, h)| w > 0 && h > 0)
+            {
+                let scale = if native.is_finite() && native > 0.0 {
+                    native
+                } else {
+                    1.0
+                };
+                Some((lw as f32 * scale, lh as f32 * scale))
+            } else if let Some(mode) = info
+                .modes
+                .iter()
+                .find(|m| m.current)
+                .or_else(|| info.modes.iter().find(|m| m.preferred))
+            {
+                let (pw, ph) = if rotated {
+                    (mode.dimensions.1, mode.dimensions.0)
+                } else {
+                    (mode.dimensions.0, mode.dimensions.1)
+                };
+                (pw > 0 && ph > 0).then_some((pw as f32, ph as f32))
+            } else {
+                None
+            };
             let px_per_mm = if mw > 0.0 && mh > 0.0 {
-                if let Some((lw, lh)) = info.logical_size.filter(|&(w, h)| w > 0 && h > 0) {
-                    let scale = if native.is_finite() && native > 0.0 {
-                        native as f64
-                    } else {
-                        1.0
-                    };
-                    super::believable(
-                        (lw as f64 * scale) / mw,
-                        (lh as f64 * scale) / mh,
-                        40.0 / 25.4,
-                        1000.0 / 25.4,
-                    )
-                    .map(|v| v as f32)
-                } else if let Some(mode) = info
-                    .modes
-                    .iter()
-                    .find(|m| m.current)
-                    .or_else(|| info.modes.iter().find(|m| m.preferred))
-                {
-                    let (pw, ph) = if rotated {
-                        (mode.dimensions.1, mode.dimensions.0)
-                    } else {
-                        (mode.dimensions.0, mode.dimensions.1)
-                    };
+                px_size.and_then(|(pw, ph)| {
                     super::believable(
                         pw as f64 / mw,
                         ph as f64 / mh,
@@ -1009,9 +1050,7 @@ mod linux {
                         1000.0 / 25.4,
                     )
                     .map(|v| v as f32)
-                } else {
-                    None
-                }
+                })
             } else {
                 None
             };
@@ -1019,6 +1058,7 @@ mod linux {
                 id,
                 name,
                 px_per_mm,
+                px_size,
             }
         }))
     }
@@ -1029,12 +1069,66 @@ mod linux {
     }
 
     pub(super) fn parse_xrandr_with_edids(text: &str, edids: &[DrmEdid]) -> Vec<Output> {
-        let mut out = Vec::new();
+        struct RawOutput {
+            name: String,
+            primary: bool,
+            x: i32,
+            y: i32,
+            w_px: u32,
+            h_px: u32,
+            rotated: bool,
+            raw_mm: (f64, f64),
+            inline_edid: Option<EdidInfo>,
+        }
+
+        let mut raw = Vec::new();
+        let mut zero_based_families: std::collections::HashSet<String> =
+            std::collections::HashSet::new();
+        let mut reading_edid = false;
+        let mut edid_bytes: Vec<u8> = Vec::new();
+
+        let finish_edid = |raw: &mut Vec<RawOutput>, reading: &mut bool, bytes: &mut Vec<u8>| {
+            if *reading {
+                if let Some(last) = raw.last_mut()
+                    && let Some(info) = parse_edid(bytes)
+                {
+                    last.inline_edid = Some(info);
+                }
+                bytes.clear();
+                *reading = false;
+            }
+        };
+
         for line in text.lines() {
+            if reading_edid {
+                if line.starts_with("\t\t") && parse_hex_bytes(line, &mut edid_bytes) {
+                    continue;
+                }
+                finish_edid(&mut raw, &mut reading_edid, &mut edid_bytes);
+            }
+            if line.starts_with('\t') {
+                if line.trim() == "EDID:" && !raw.is_empty() {
+                    reading_edid = true;
+                    edid_bytes.clear();
+                }
+                continue;
+            }
+            if line.starts_with(' ') {
+                continue;
+            }
             let Some((before_paren, after_paren)) = line.split_once('(') else {
                 continue;
             };
             let tokens: Vec<&str> = before_paren.split_whitespace().collect();
+            if tokens.len() < 2 {
+                continue;
+            }
+            // Record 0-based families across all listed connectors (even disconnected
+            // ones like `HDMI-A-0 disconnected` when only `HDMI-A-1` is plugged in).
+            let norm = norm_connector(tokens[0]);
+            if let (fam, Some(0)) = split_connector(&norm) {
+                zero_based_families.insert(fam.to_string());
+            }
             if tokens.len() < 3 || tokens[1] != "connected" {
                 continue;
             }
@@ -1071,19 +1165,55 @@ mod linux {
                 .split_once(')')
                 .and_then(|(_, tail)| parse_mm_pair(tail))
                 .unwrap_or((0.0, 0.0));
-            let (edid_id, edid_model, edid_w, edid_h) =
-                match_edid(edids, &name, raw_mm.0, raw_mm.1);
-            let hardware_id = edid_id.unwrap_or_else(|| format!("linux:{name}"));
-            let display_name = edid_model.unwrap_or_else(|| name.clone());
-            let (mw, mh) = if rotated {
+            raw.push(RawOutput {
+                name,
+                primary,
+                x,
+                y,
+                w_px,
+                h_px,
+                rotated,
+                raw_mm,
+                inline_edid: None,
+            });
+        }
+        finish_edid(&mut raw, &mut reading_edid, &mut edid_bytes);
+
+        let mut inline_counts: std::collections::HashMap<String, usize> =
+            std::collections::HashMap::new();
+        for r in &raw {
+            if let Some(info) = &r.inline_edid {
+                *inline_counts.entry(info.hardware_id.clone()).or_insert(0) += 1;
+            }
+        }
+
+        let mut out = Vec::with_capacity(raw.len());
+        for r in raw {
+            let (edid_id, edid_model, edid_w, edid_h) = if let Some(info) = &r.inline_edid {
+                let hw_id = if inline_counts.get(&info.hardware_id).copied().unwrap_or(0) > 1 {
+                    format!("{}@{}", info.hardware_id, norm_connector(&r.name))
+                } else {
+                    info.hardware_id.clone()
+                };
+                let (rw, rh) = refine_mm_with_edid(info, r.raw_mm.0, r.raw_mm.1);
+                (Some(hw_id), info.model_name.clone(), rw, rh)
+            } else {
+                let norm = norm_connector(&r.name);
+                let (fam, _) = split_connector(&norm);
+                let zero_based = zero_based_families.contains(fam);
+                match_edid(edids, &r.name, r.raw_mm.0, r.raw_mm.1, zero_based)
+            };
+            let hardware_id = edid_id.unwrap_or_else(|| format!("linux:{}", r.name));
+            let display_name = edid_model.unwrap_or_else(|| r.name.clone());
+            let (mw, mh) = if r.rotated {
                 (edid_h, edid_w)
             } else {
                 (edid_w, edid_h)
             };
             let px_per_mm = if mw > 0.0 && mh > 0.0 {
                 super::believable(
-                    w_px as f64 / mw,
-                    h_px as f64 / mh,
+                    r.w_px as f64 / mw,
+                    r.h_px as f64 / mh,
                     40.0 / 25.4,
                     1000.0 / 25.4,
                 )
@@ -1092,14 +1222,14 @@ mod linux {
                 None
             };
             out.push(Output {
-                name,
+                name: r.name,
                 hardware_id,
                 display_name,
-                primary,
-                x,
-                y,
-                w_px,
-                h_px,
+                primary: r.primary,
+                x: r.x,
+                y: r.y,
+                w_px: r.w_px,
+                h_px: r.h_px,
                 px_per_mm,
             });
         }
@@ -1124,7 +1254,7 @@ mod linux {
         at: Option<(f64, f64)>,
         native: f32,
         mon_size: Option<(f32, f32)>,
-    ) -> Option<(&'a Output, Option<f32>)> {
+    ) -> Option<(&'a Output, Option<f32>, f32)> {
         if outputs.is_empty() {
             return None;
         }
@@ -1168,21 +1298,20 @@ mod linux {
                 .or_else(|| outputs.first())
         }?;
 
-        let density = chosen.px_per_mm.map(|d| {
-            // Under XWayland with HiDPI scaling, xrandr may report logical points
-            // matching `mon_size` rather than `mon_size * native`.
-            if let Some((mw, mh)) = mon_size
-                && native > 1.05
-                && (chosen.w_px as f32 - mw * native).abs() > 4.0
-                && (chosen.w_px as f32 - mw).abs() <= 4.0
-                && (chosen.h_px as f32 - mh).abs() <= 4.0
-            {
-                d * native
-            } else {
-                d
-            }
-        });
-        Some((chosen, density))
+        // Under XWayland with HiDPI scaling, xrandr may report logical points
+        // matching `mon_size` rather than `mon_size * native`.
+        let scale_fix = if let Some((mw, mh)) = mon_size
+            && native > 1.05
+            && (chosen.w_px as f32 - mw * native).abs() > 4.0
+            && (chosen.w_px as f32 - mw).abs() <= 4.0
+            && (chosen.h_px as f32 - mh).abs() <= 4.0
+        {
+            native
+        } else {
+            1.0
+        };
+        let density = chosen.px_per_mm.map(|d| d * scale_fix);
+        Some((chosen, density, scale_fix))
     }
 
     pub(super) fn query(
@@ -1192,11 +1321,12 @@ mod linux {
         mon_size: Option<(f32, f32)>,
     ) -> Option<DisplayProbe> {
         let (_, outputs) = probe_snapshot(ctx, true);
-        let (o, px_per_mm) = pick(&outputs, at, native, mon_size)?;
+        let (o, px_per_mm, scale_fix) = pick(&outputs, at, native, mon_size)?;
         Some(DisplayProbe {
             id: o.hardware_id.clone(),
             name: Some(o.display_name.clone()),
             px_per_mm,
+            px_size: Some((o.w_px as f32 * scale_fix, o.h_px as f32 * scale_fix)),
         })
     }
 }
@@ -1350,10 +1480,14 @@ mod mac {
 
     pub(super) fn query(at: Option<(f64, f64)>, native: f32) -> DisplayProbe {
         let id = display_id(at);
+        let pt = unsafe { CGDisplayBounds(id).size };
+        let px_size = (pt.width > 0.0 && pt.height > 0.0 && native.is_finite() && native > 0.0)
+            .then_some((pt.width as f32 * native, pt.height as f32 * native));
         DisplayProbe {
             id: hardware_id(id),
             name: localized_name(id),
             px_per_mm: points_per_mm(id).map(|p| p * native),
+            px_size,
         }
     }
 }
@@ -1521,13 +1655,16 @@ mod win {
                 dw_flags: 0,
                 sz_device: [0; 32],
             };
-            let (id, name) = if GetMonitorInfoW(m, &mut info) != 0 {
+            let (id, name, px_size) = if GetMonitorInfoW(m, &mut info) != 0 {
                 let port = decode_wstr(&info.sz_device);
                 let (hw_id, friendly) = monitor_identity(&info.sz_device);
                 let id = hw_id.unwrap_or_else(|| format!("win:{port}"));
-                (id, friendly)
+                let w = (info.rc_monitor.right - info.rc_monitor.left) as f32;
+                let h = (info.rc_monitor.bottom - info.rc_monitor.top) as f32;
+                let px_size = (w > 0.0 && h > 0.0).then_some((w, h));
+                (id, friendly, px_size)
             } else {
-                ("default".to_string(), None)
+                ("default".to_string(), None, None)
             };
             let (mut dx, mut dy) = (0u32, 0u32);
             let px_per_mm = if GetDpiForMonitor(m, MDT_RAW_DPI, &mut dx, &mut dy) == 0 {
@@ -1545,6 +1682,7 @@ mod win {
                 id,
                 name,
                 px_per_mm,
+                px_size,
             })
         }
     }
@@ -1696,55 +1834,57 @@ mod tests {
     }
 
     #[test]
-    fn manual_display_calibration_overrides_actual_size_per_monitor() {
+    fn screen_size_inches_overrides_actual_size_and_survives_display_scaling() {
         let mut h = studio();
-        let key = h.state().monitor_key().to_string();
-        h.state_mut()
-            .prefs
-            .display_calibration
-            .insert(key.clone(), ScreenCalibration::Ppi(127.0));
-        h.run_steps(1);
-        assert!(h.state().screen_measured() && h.state().screen_calibrated());
-        h.state_mut().zoom_to_percent(100.0, None);
-        h.run_steps(1);
-        assert!((h.state().ws.view.scale - 127.0 / 25.4).abs() < 0.01);
-        assert!((h.state().zoom_percent() - 100.0).abs() < 0.01);
+        let key = "mac:37D8832A-2D66-02CA-B9F7-8F30A301B230".to_string();
+        // Simulate a 16.2" MacBook display at 3456x2234 backing pixels (2x Retina).
+        {
+            let s = h.state_mut();
+            s.zoom.monitor_id = key.clone();
+            s.zoom.monitor_px = Some((3456.0, 2234.0));
+            s.zoom.device_per_mm = Some(3456.0 / 344.7);
+            s.zoom.ppp = 2.0;
+        }
+        assert!(
+            (h.state().reported_screen_inches().unwrap() - 16.16).abs() < 0.05,
+            "reported diagonal matches physical panel size"
+        );
 
-        // Restoring automatic removes the override.
-        h.state_mut().prefs.display_calibration.remove(&key);
-        h.run_steps(1);
+        // User enters 16.2" manually.
+        h.state_mut().prefs.display_inches.insert(key.clone(), 16.2);
+        h.state_mut().sync_display_calibration();
+        assert!(h.state().screen_measured() && h.state().screen_calibrated());
+        let expected_3456 = (3456.0_f32.hypot(2234.0) / (16.2 * MM_PER_INCH)) / 2.0;
+        assert!((h.state().zoom.points_per_mm() - expected_3456).abs() < 1e-3);
+
+        // Change macOS display scaling from 3456x2234 to 2992x1934 backing pixels:
+        // 16.2" physical diagonal must scale effective points/mm proportionally.
+        {
+            let s = h.state_mut();
+            s.zoom.monitor_px = Some((2992.0, 1934.0));
+            s.zoom.device_per_mm = Some(2992.0 / 344.7);
+        }
+        let expected_2992 = (2992.0_f32.hypot(1934.0) / (16.2 * MM_PER_INCH)) / 2.0;
+        assert!((h.state().zoom.points_per_mm() - expected_2992).abs() < 1e-3);
+
+        // Removing the manual override restores automatic density.
+        h.state_mut().prefs.display_inches.remove(&key);
+        h.state_mut().sync_display_calibration();
         assert!(!h.state().screen_calibrated());
-        h.state_mut().zoom_to_percent(100.0, None);
-        h.run_steps(1);
-        assert!((h.state().ws.view.scale - 96.0 / 25.4).abs() < 0.01);
+        assert!((h.state().zoom.points_per_mm() - (2992.0 / 344.7) / 2.0).abs() < 1e-3);
     }
 
     #[test]
-    fn measured_display_calibration_survives_display_scaling_changes() {
-        let mut h = studio();
-        // Simulate a MacBook display at 3456 backing pixels across 344 mm.
-        {
-            let s = h.state_mut();
-            s.zoom.monitor_id = "mac:37D8832A-2D66-02CA-B9F7-8F30A301B230".into();
-            s.zoom.device_per_mm = Some(3456.0 / 344.0);
-            s.zoom.ppp = 2.0;
-        }
-        let mut prefs = h.state().prefs.clone();
-        // A 100 mm on-screen ruler measured 98 mm on a real ruler -> +2.04% scale correction.
-        h.state().calibrate_screen_in_prefs(&mut prefs, 100.0, 98.0);
-        let key = h.state().monitor_key().to_string();
-        assert!(
-            matches!(prefs.display_calibration.get(&key), Some(ScreenCalibration::Scale(k)) if (*k - 100.0 / 98.0).abs() < 1e-4)
-        );
-        h.state_mut().prefs = prefs;
-        h.state_mut().sync_display_calibration();
-
-        // Now change macOS display scaling from 3456 to 2992 backing pixels across 344 mm:
-        // effective points/mm must scale proportionally instead of staying stuck at 3456's PPI.
-        h.state_mut().zoom.device_per_mm = Some(2992.0 / 344.0);
-        let ppmm = h.state().zoom.points_per_mm();
-        let expected = ((2992.0 / 344.0) * (100.0 / 98.0)) / 2.0;
-        assert!((ppmm - expected).abs() < 1e-3, "got {ppmm}, expected {expected}");
+    fn parse_and_format_screen_inches() {
+        assert_eq!(parse_screen_inches("27"), Some(27.0));
+        assert_eq!(parse_screen_inches("27\""), Some(27.0));
+        assert_eq!(parse_screen_inches("16.2 in"), Some(16.2));
+        assert_eq!(parse_screen_inches("15,6″"), Some(15.6));
+        assert_eq!(parse_screen_inches("2"), None);
+        assert_eq!(parse_screen_inches("abc"), None);
+        assert_eq!(fmt_screen_inches(27.0), "27");
+        assert_eq!(fmt_screen_inches(27.02), "27");
+        assert_eq!(fmt_screen_inches(16.16), "16.2");
     }
 
     #[test]
@@ -1779,6 +1919,49 @@ mod tests {
     }
 
     #[cfg(target_os = "linux")]
+    fn make_test_edid(
+        mfg_be: u16,
+        prod_le: u16,
+        serial: u32,
+        w_mm: u16,
+        h_mm: u16,
+        name: &[u8],
+    ) -> [u8; 128] {
+        let mut edid = [0u8; 128];
+        edid[0..8].copy_from_slice(&[0x00, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x00]);
+        edid[8..10].copy_from_slice(&mfg_be.to_be_bytes());
+        edid[10..12].copy_from_slice(&prod_le.to_le_bytes());
+        edid[12..16].copy_from_slice(&serial.to_le_bytes());
+        edid[21] = ((w_mm + 5) / 10) as u8;
+        edid[22] = ((h_mm + 5) / 10) as u8;
+        edid[54] = 0x02;
+        edid[55] = 0x3a;
+        edid[54 + 12] = (w_mm & 0xff) as u8;
+        edid[54 + 13] = (h_mm & 0xff) as u8;
+        edid[54 + 14] = (((w_mm >> 8) as u8) << 4) | ((h_mm >> 8) as u8);
+        edid[72..77].copy_from_slice(&[0, 0, 0, 0xfc, 0]);
+        let n = name.len().min(13);
+        edid[77..77 + n].copy_from_slice(&name[..n]);
+        if n < 13 {
+            edid[77 + n] = b'\n';
+        }
+        edid
+    }
+
+    #[cfg(target_os = "linux")]
+    fn edid_to_xrandr_hex(edid: &[u8]) -> String {
+        let mut s = String::new();
+        for chunk in edid.chunks(16) {
+            s.push_str("\t\t");
+            for b in chunk {
+                s.push_str(&format!("{b:02x}"));
+            }
+            s.push('\n');
+        }
+        s
+    }
+
+    #[cfg(target_os = "linux")]
     #[test]
     fn linux_xrandr_parses_dual_monitors_and_physical_density() {
         let sample = "\
@@ -1789,12 +1972,12 @@ DP-1 disconnected (normal left inverted right x axis y axis)
 ";
         let outs = linux::parse_xrandr(sample);
         assert_eq!(outs.len(), 2);
-        let (left, d_left) =
+        let (left, d_left, _) =
             linux::pick(&outs, Some((500.0, 500.0)), 1.0, Some((1920.0, 1080.0))).unwrap();
         assert_eq!(left.name, "HDMI-A-0");
         assert!((d_left.unwrap() - 3.2125).abs() < 0.02);
 
-        let (right, d_right) =
+        let (right, d_right, _) =
             linux::pick(&outs, Some((2500.0, 500.0)), 1.0, Some((1920.0, 1080.0))).unwrap();
         assert_eq!(right.name, "eDP");
         assert!((d_right.unwrap() - 5.574).abs() < 0.02);
@@ -1802,26 +1985,75 @@ DP-1 disconnected (normal left inverted right x axis y axis)
 
     #[cfg(target_os = "linux")]
     #[test]
-    fn linux_edid_matches_monitor_across_ports_and_refines_cm_dimensions() {
-        let mut edid = [0u8; 128];
-        edid[0..8].copy_from_slice(&[0x00, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x00]);
-        edid[8..10].copy_from_slice(&0x10ACu16.to_be_bytes());
-        edid[10..12].copy_from_slice(&0x41D2u16.to_le_bytes());
-        edid[12..16].copy_from_slice(&0x1234_5678u32.to_le_bytes());
-        edid[21] = 60;
-        edid[22] = 34;
-        edid[54] = 0x02;
-        edid[55] = 0x3a;
-        edid[54 + 12] = (598 & 0xff) as u8;
-        edid[54 + 13] = (336 & 0xff) as u8;
-        edid[54 + 14] = (((598 >> 8) as u8) << 4) | ((336 >> 8) as u8);
+    fn linux_xrandr_props_reads_inline_edid_for_amd_zero_based_ports() {
+        // AMD X11 (`xf86-video-amdgpu`) numbers ports from 0 (`HDMI-A-0`, `HDMI-A-1`)
+        // while `/sys/class/drm` numbers them from 1 (`HDMI-A-1`, `HDMI-A-2`).
+        let edid_24 = make_test_edid(0x10AC, 0x2400, 0x1111_1111, 527, 296, b"DELL U2422H");
+        let edid_27 = make_test_edid(0x1E6D, 0x2700, 0x2222_2222, 598, 336, b"LG 27UP850");
+        let props = format!(
+            "Screen 0: minimum 320 x 200, current 4480 x 1440, maximum 16384 x 16384\n\
+             HDMI-A-0 connected primary 1920x1080+0+0 (normal left inverted right x axis y axis) 530mm x 300mm\n\
+             \tEDID: \n\
+             {}\
+             \tscaling mode: None\n\
+             HDMI-A-1 connected 2560x1440+1920+0 (normal left inverted right x axis y axis) 600mm x 340mm\n\
+             \tEDID: \n\
+             {}\
+             \tscaling mode: None\n",
+            edid_to_xrandr_hex(&edid_24),
+            edid_to_xrandr_hex(&edid_27),
+        );
+        let outs = linux::parse_xrandr_with_edids(&props, &[]);
+        assert_eq!(outs.len(), 2);
+        assert_eq!(outs[0].name, "HDMI-A-0");
+        assert_eq!(outs[0].hardware_id, "edid:DEL-2400-11111111");
+        assert_eq!(outs[0].display_name, "DELL U2422H");
+        assert_eq!(outs[1].name, "HDMI-A-1");
+        assert_eq!(outs[1].hardware_id, "edid:GSM-2700-22222222");
+        assert_eq!(outs[1].display_name, "LG 27UP850");
+    }
 
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn linux_drm_fallback_handles_amd_zero_based_ports_without_mismatch() {
+        // Even without inline EDID in xrandr output, 0-based `HDMI-A-0` / `HDMI-A-1`
+        // must map to 1-based DRM `HDMI-A-1` / `HDMI-A-2` instead of attaching
+        // DRM's `HDMI-A-1` (24" Dell) to xrandr's `HDMI-A-1` (27" LG).
+        let edid_24 = make_test_edid(0x10AC, 0x2400, 0x1111_1111, 527, 296, b"DELL U2422H");
+        let edid_27 = make_test_edid(0x1E6D, 0x2700, 0x2222_2222, 598, 336, b"LG 27UP850");
+        let drm = [
+            linux::DrmEdid {
+                connector: "HDMI-A-1".into(),
+                info: parse_edid(&edid_24).unwrap(),
+            },
+            linux::DrmEdid {
+                connector: "HDMI-A-2".into(),
+                info: parse_edid(&edid_27).unwrap(),
+            },
+        ];
+        let sample = "\
+Screen 0: minimum 320 x 200, current 4480 x 1440, maximum 16384 x 16384
+HDMI-A-0 connected primary 1920x1080+0+0 (normal left inverted right x axis y axis) 530mm x 300mm
+HDMI-A-1 connected 2560x1440+1920+0 (normal left inverted right x axis y axis) 600mm x 340mm
+";
+        let outs = linux::parse_xrandr_with_edids(sample, &drm);
+        assert_eq!(outs.len(), 2);
+        assert_eq!(outs[0].hardware_id, "edid:DEL-2400-11111111");
+        assert_eq!(outs[0].display_name, "DELL U2422H");
+        assert_eq!(outs[1].hardware_id, "edid:GSM-2700-22222222");
+        assert_eq!(outs[1].display_name, "LG 27UP850");
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn linux_edid_matches_monitor_across_ports_and_refines_cm_dimensions() {
+        let edid = make_test_edid(0x10AC, 0x41D2, 0x1234_5678, 598, 336, b"DELL U2723QE");
         let info = parse_edid(&edid).unwrap();
         let drm = [linux::DrmEdid {
             connector: "HDMI-A-1".into(),
             info,
         }];
-        let (hw1, _, w, h) = linux::match_edid(&drm, "HDMI-1", 600.0, 340.0);
+        let (hw1, _, w, h) = linux::match_edid(&drm, "HDMI-1", 600.0, 340.0, false);
         assert_eq!(hw1.as_deref(), Some("edid:DEL-41d2-12345678"));
         assert_eq!((w, h), (598.0, 336.0));
 
@@ -1830,7 +2062,7 @@ DP-1 disconnected (normal left inverted right x axis y axis)
             connector: "DP-2".into(),
             info: parse_edid(&edid).unwrap(),
         }];
-        let (hw2, _, _, _) = linux::match_edid(&drm_dp, "DP-2", 600.0, 340.0);
+        let (hw2, _, _, _) = linux::match_edid(&drm_dp, "DP-2", 600.0, 340.0, false);
         assert_eq!(hw1, hw2);
     }
 }

@@ -5264,7 +5264,7 @@ msgstr "Độ dày chỉ"
 msgid "Preview only. Stitch spacing and machine files stay the same."
 msgstr "Chỉ áp dụng cho bản xem trước. Khoảng cách mũi thêu và tệp máy không thay đổi."
 
-#: src/studio/chrome.rs src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/simplify.rs
+#: src/studio/chrome.rs src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/settings.rs src/studio/simplify.rs
 msgid "Reset"
 msgstr "Đặt lại"
 
@@ -8190,7 +8190,7 @@ msgstr "Xoay"
 msgid "Rotation angle"
 msgstr "Góc xoay"
 
-#: src/studio/layout.rs src/studio/settings.rs src/studio/trace_ui.rs
+#: src/studio/layout.rs src/studio/trace_ui.rs
 msgid "Apply"
 msgstr "Áp dụng"
 
@@ -8989,7 +8989,7 @@ msgstr "Ẩn ứng dụng khác"
 msgid "Minimize"
 msgstr "Thu nhỏ"
 
-#: src/studio/native_menu.rs
+#: src/studio/native_menu.rs src/studio/settings.rs
 msgid "Zoom"
 msgstr "Thu phóng"
 
@@ -10360,10 +10360,6 @@ msgid "Shortcuts"
 msgstr "Phím tắt"
 
 #: src/studio/settings.rs
-msgid "Zoom Keys"
-msgstr "Phím thu phóng"
-
-#: src/studio/settings.rs
 msgid "Key {key}"
 msgstr "Phím {key}"
 
@@ -10456,32 +10452,12 @@ msgid "Check Now"
 msgstr "Kiểm tra ngay"
 
 #: src/studio/settings.rs
-msgid "Screen Size"
+msgid "Screen size"
 msgstr "Kích thước màn hình"
 
 #: src/studio/settings.rs
-msgid "Monitor"
-msgstr "Màn hình"
-
-#: src/studio/settings.rs
-msgid "Calibrated"
-msgstr "Đã hiệu chỉnh"
-
-#: src/studio/settings.rs
-msgid "Restore Automatic"
-msgstr "Khôi phục tự động"
-
-#: src/studio/settings.rs
-msgid "Length of the {mm} mm ruler above measured with a physical ruler"
-msgstr "Chiều dài thước {mm} mm ở trên đo bằng thước thật"
-
-#: src/studio/settings.rs
-msgid "Measured"
-msgstr "Đã đo"
-
-#: src/studio/settings.rs
-msgid "Hold a physical ruler against the {mm} mm ruler above and enter its actual length to calibrate Actual Size (100%) for this monitor."
-msgstr "Đặt thước thật lên thước {mm} mm ở trên và nhập chiều dài thực tế để hiệu chỉnh Cỡ thật (100%) cho màn hình này."
+msgid "Diagonal size of this monitor, used for Actual Size (100%)"
+msgstr "Kích thước đường chéo của màn hình này, dùng cho Kích thước thật (100%)"
 
 #: src/studio/settings.rs
 msgid "Interface size"
@@ -14358,8 +14334,8 @@ msgid "Zoom %"
 msgstr "Thu phóng %"
 
 #: src/studio/zoom.rs
-msgid "Calibrate Screen…"
-msgstr "Hiệu chỉnh màn hình…"
+msgid "Screen Size…"
+msgstr "Kích thước màn hình…"
 
 #: src/studio/zoom.rs
 msgid "Zoom level"

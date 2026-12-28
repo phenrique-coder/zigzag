@@ -5337,7 +5337,7 @@ msgstr "Draaddikte"
 msgid "Preview only. Stitch spacing and machine files stay the same."
 msgstr "Alleen voor het voorbeeld. Steekafstand en machinebestanden blijven gelijk."
 
-#: src/studio/chrome.rs src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/simplify.rs
+#: src/studio/chrome.rs src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/settings.rs src/studio/simplify.rs
 msgid "Reset"
 msgstr "Herstel"
 
@@ -8296,7 +8296,7 @@ msgstr "Roteer"
 msgid "Rotation angle"
 msgstr "Rotatiehoek"
 
-#: src/studio/layout.rs src/studio/settings.rs src/studio/trace_ui.rs
+#: src/studio/layout.rs src/studio/trace_ui.rs
 msgid "Apply"
 msgstr "Pas toe"
 
@@ -9099,7 +9099,7 @@ msgstr "Verberg andere"
 msgid "Minimize"
 msgstr "Minimaliseer"
 
-#: src/studio/native_menu.rs
+#: src/studio/native_menu.rs src/studio/settings.rs
 msgid "Zoom"
 msgstr "Zoom"
 
@@ -10493,10 +10493,6 @@ msgid "Shortcuts"
 msgstr "Sneltoetsen"
 
 #: src/studio/settings.rs
-msgid "Zoom Keys"
-msgstr "Zoomtoetsen"
-
-#: src/studio/settings.rs
 msgid "Key {key}"
 msgstr "Toets {key}"
 
@@ -10589,32 +10585,12 @@ msgid "Check Now"
 msgstr "Controleer nu"
 
 #: src/studio/settings.rs
-msgid "Screen Size"
+msgid "Screen size"
 msgstr "Schermgrootte"
 
 #: src/studio/settings.rs
-msgid "Monitor"
-msgstr "Monitor"
-
-#: src/studio/settings.rs
-msgid "Calibrated"
-msgstr "Gekalibreerd"
-
-#: src/studio/settings.rs
-msgid "Restore Automatic"
-msgstr "Automatisch herstellen"
-
-#: src/studio/settings.rs
-msgid "Length of the {mm} mm ruler above measured with a physical ruler"
-msgstr "Lengte van de {mm} mm-liniaal hierboven gemeten met een fysieke liniaal"
-
-#: src/studio/settings.rs
-msgid "Measured"
-msgstr "Gemeten"
-
-#: src/studio/settings.rs
-msgid "Hold a physical ruler against the {mm} mm ruler above and enter its actual length to calibrate Actual Size (100%) for this monitor."
-msgstr "Houd een fysieke liniaal langs de {mm} mm-liniaal hierboven en vul de gemeten lengte in om Ware grootte (100%) voor deze monitor te kalibreren."
+msgid "Diagonal size of this monitor, used for Actual Size (100%)"
+msgstr "Diagonaal van deze monitor, gebruikt voor Ware grootte (100%)"
 
 #: src/studio/settings.rs
 msgid "Interface size"
@@ -14511,8 +14487,8 @@ msgid "Zoom %"
 msgstr "Zoom %"
 
 #: src/studio/zoom.rs
-msgid "Calibrate Screen…"
-msgstr "Scherm kalibreren…"
+msgid "Screen Size…"
+msgstr "Schermgrootte…"
 
 #: src/studio/zoom.rs
 msgid "Zoom level"

@@ -5337,7 +5337,7 @@ msgstr "İplik kalınlığı"
 msgid "Preview only. Stitch spacing and machine files stay the same."
 msgstr "Yalnızca önizleme. Dikiş aralığı ve makine dosyaları değişmez."
 
-#: src/studio/chrome.rs src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/simplify.rs
+#: src/studio/chrome.rs src/studio/distort.rs src/studio/dock.rs src/studio/lettering.rs src/studio/settings.rs src/studio/simplify.rs
 msgid "Reset"
 msgstr "Sıfırla"
 
@@ -8296,7 +8296,7 @@ msgstr "Döndür"
 msgid "Rotation angle"
 msgstr "Döndürme açısı"
 
-#: src/studio/layout.rs src/studio/settings.rs src/studio/trace_ui.rs
+#: src/studio/layout.rs src/studio/trace_ui.rs
 msgid "Apply"
 msgstr "Uygula"
 
@@ -9099,7 +9099,7 @@ msgstr "Diğerlerini Gizle"
 msgid "Minimize"
 msgstr "Simge Durumuna Küçült"
 
-#: src/studio/native_menu.rs
+#: src/studio/native_menu.rs src/studio/settings.rs
 msgid "Zoom"
 msgstr "Büyüt"
 
@@ -10493,10 +10493,6 @@ msgid "Shortcuts"
 msgstr "Kısayollar"
 
 #: src/studio/settings.rs
-msgid "Zoom Keys"
-msgstr "Yakınlaştırma Tuşları"
-
-#: src/studio/settings.rs
 msgid "Key {key}"
 msgstr "Tuş {key}"
 
@@ -10589,32 +10585,12 @@ msgid "Check Now"
 msgstr "Şimdi Denetle"
 
 #: src/studio/settings.rs
-msgid "Screen Size"
+msgid "Screen size"
 msgstr "Ekran boyutu"
 
 #: src/studio/settings.rs
-msgid "Monitor"
-msgstr "Monitör"
-
-#: src/studio/settings.rs
-msgid "Calibrated"
-msgstr "Kalibre edildi"
-
-#: src/studio/settings.rs
-msgid "Restore Automatic"
-msgstr "Otomatiğe geri yükle"
-
-#: src/studio/settings.rs
-msgid "Length of the {mm} mm ruler above measured with a physical ruler"
-msgstr "Yukarıdaki {mm} mm cetvelin fiziksel cetvelle ölçülen uzunluğu"
-
-#: src/studio/settings.rs
-msgid "Measured"
-msgstr "Ölçülen"
-
-#: src/studio/settings.rs
-msgid "Hold a physical ruler against the {mm} mm ruler above and enter its actual length to calibrate Actual Size (100%) for this monitor."
-msgstr "Bu monitör için Gerçek boyutu (%100) kalibre etmek üzere yukarıdaki {mm} mm cetvele fiziksel bir cetvel tutun ve gerçek uzunluğunu girin."
+msgid "Diagonal size of this monitor, used for Actual Size (100%)"
+msgstr "Bu monitörün köşegen boyutu, Gerçek Boyut (%100) için kullanılır"
 
 #: src/studio/settings.rs
 msgid "Interface size"
@@ -14511,8 +14487,8 @@ msgid "Zoom %"
 msgstr "Yakınlaştırma %"
 
 #: src/studio/zoom.rs
-msgid "Calibrate Screen…"
-msgstr "Ekranı kalibre et…"
+msgid "Screen Size…"
+msgstr "Ekran boyutu…"
 
 #: src/studio/zoom.rs
 msgid "Zoom level"
