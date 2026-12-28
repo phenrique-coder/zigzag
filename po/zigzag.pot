@@ -10505,34 +10505,6 @@ msgid "1 shows your design at its real size on this screen (View › Actual Size
 msgstr ""
 
 #: src/studio/settings.rs
-msgid "Screen Size"
-msgstr ""
-
-#: src/studio/settings.rs
-msgid "Monitor"
-msgstr ""
-
-#: src/studio/settings.rs
-msgid "Calibrated"
-msgstr ""
-
-#: src/studio/settings.rs
-msgid "Restore Automatic"
-msgstr ""
-
-#: src/studio/settings.rs
-msgid "Measured"
-msgstr ""
-
-#: src/studio/settings.rs
-msgid "Length of the 100 mm ruler above measured with a physical ruler"
-msgstr ""
-
-#: src/studio/settings.rs
-msgid "Hold a physical ruler against the 100 mm ruler above and enter its actual length to calibrate Actual Size (100%) for this monitor."
-msgstr ""
-
-#: src/studio/settings.rs
 msgid "AI"
 msgstr ""
 
@@ -10610,6 +10582,34 @@ msgstr ""
 
 #: src/studio/settings.rs
 msgid "Check Now"
+msgstr ""
+
+#: src/studio/settings.rs
+msgid "Screen Size"
+msgstr ""
+
+#: src/studio/settings.rs
+msgid "Monitor"
+msgstr ""
+
+#: src/studio/settings.rs
+msgid "Calibrated"
+msgstr ""
+
+#: src/studio/settings.rs
+msgid "Restore Automatic"
+msgstr ""
+
+#: src/studio/settings.rs
+msgid "Length of the {mm} mm ruler above measured with a physical ruler"
+msgstr ""
+
+#: src/studio/settings.rs
+msgid "Measured"
+msgstr ""
+
+#: src/studio/settings.rs
+msgid "Hold a physical ruler against the {mm} mm ruler above and enter its actual length to calibrate Actual Size (100%) for this monitor."
 msgstr ""
 
 #: src/studio/settings.rs

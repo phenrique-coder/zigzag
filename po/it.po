@@ -10509,34 +10509,6 @@ msgid "1 shows your design at its real size on this screen (View › Actual Size
 msgstr "1 mostra il disegno alle sue dimensioni reali su questo schermo (Vista › Dimensioni reali). 2 e 3 passano a questi zoom, attorno al puntatore. Lo stesso tasto di nuovo torna dov'eri."
 
 #: src/studio/settings.rs
-msgid "Screen Size"
-msgstr "Dimensioni schermo"
-
-#: src/studio/settings.rs
-msgid "Monitor"
-msgstr "Monitor"
-
-#: src/studio/settings.rs
-msgid "Calibrated"
-msgstr "Calibrato"
-
-#: src/studio/settings.rs
-msgid "Restore Automatic"
-msgstr "Ripristina automatico"
-
-#: src/studio/settings.rs
-msgid "Measured"
-msgstr "Misurato"
-
-#: src/studio/settings.rs
-msgid "Length of the 100 mm ruler above measured with a physical ruler"
-msgstr "Lunghezza del righello da 100 mm sopra misurata con un righello fisico"
-
-#: src/studio/settings.rs
-msgid "Hold a physical ruler against the 100 mm ruler above and enter its actual length to calibrate Actual Size (100%) for this monitor."
-msgstr "Appoggia un righello fisico sul righello da 100 mm sopra e inserisci la lunghezza reale per calibrare le dimensioni reali (100%) di questo monitor."
-
-#: src/studio/settings.rs
 msgid "AI"
 msgstr "IA"
 
@@ -10615,6 +10587,34 @@ msgstr "Questa versione"
 #: src/studio/settings.rs
 msgid "Check Now"
 msgstr "Verifica ora"
+
+#: src/studio/settings.rs
+msgid "Screen Size"
+msgstr "Dimensioni schermo"
+
+#: src/studio/settings.rs
+msgid "Monitor"
+msgstr "Monitor"
+
+#: src/studio/settings.rs
+msgid "Calibrated"
+msgstr "Calibrato"
+
+#: src/studio/settings.rs
+msgid "Restore Automatic"
+msgstr "Ripristina automatico"
+
+#: src/studio/settings.rs
+msgid "Length of the {mm} mm ruler above measured with a physical ruler"
+msgstr "Lunghezza del righello da {mm} mm sopra misurata con un righello fisico"
+
+#: src/studio/settings.rs
+msgid "Measured"
+msgstr "Misurato"
+
+#: src/studio/settings.rs
+msgid "Hold a physical ruler against the {mm} mm ruler above and enter its actual length to calibrate Actual Size (100%) for this monitor."
+msgstr "Appoggia un righello fisico sul righello da {mm} mm sopra e inserisci la lunghezza reale per calibrare le dimensioni reali (100%) di questo monitor."
 
 #: src/studio/settings.rs
 msgid "Interface size"

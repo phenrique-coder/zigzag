@@ -10376,34 +10376,6 @@ msgid "1 shows your design at its real size on this screen (View › Actual Size
 msgstr "1 hiện mẫu đúng cỡ thật trên màn hình này (Xem › Cỡ thật). 2 và 3 chuyển đến các mức này, quanh con trỏ. Nhấn lại phím đó để về chỗ cũ."
 
 #: src/studio/settings.rs
-msgid "Screen Size"
-msgstr "Kích thước màn hình"
-
-#: src/studio/settings.rs
-msgid "Monitor"
-msgstr "Màn hình"
-
-#: src/studio/settings.rs
-msgid "Calibrated"
-msgstr "Đã hiệu chỉnh"
-
-#: src/studio/settings.rs
-msgid "Restore Automatic"
-msgstr "Khôi phục tự động"
-
-#: src/studio/settings.rs
-msgid "Measured"
-msgstr "Đã đo"
-
-#: src/studio/settings.rs
-msgid "Length of the 100 mm ruler above measured with a physical ruler"
-msgstr "Chiều dài thước 100 mm ở trên đo bằng thước thật"
-
-#: src/studio/settings.rs
-msgid "Hold a physical ruler against the 100 mm ruler above and enter its actual length to calibrate Actual Size (100%) for this monitor."
-msgstr "Đặt thước thật lên thước 100 mm ở trên và nhập chiều dài thực tế để hiệu chỉnh Cỡ thật (100%) cho màn hình này."
-
-#: src/studio/settings.rs
 msgid "AI"
 msgstr "AI"
 
@@ -10482,6 +10454,34 @@ msgstr "Bản này"
 #: src/studio/settings.rs
 msgid "Check Now"
 msgstr "Kiểm tra ngay"
+
+#: src/studio/settings.rs
+msgid "Screen Size"
+msgstr "Kích thước màn hình"
+
+#: src/studio/settings.rs
+msgid "Monitor"
+msgstr "Màn hình"
+
+#: src/studio/settings.rs
+msgid "Calibrated"
+msgstr "Đã hiệu chỉnh"
+
+#: src/studio/settings.rs
+msgid "Restore Automatic"
+msgstr "Khôi phục tự động"
+
+#: src/studio/settings.rs
+msgid "Length of the {mm} mm ruler above measured with a physical ruler"
+msgstr "Chiều dài thước {mm} mm ở trên đo bằng thước thật"
+
+#: src/studio/settings.rs
+msgid "Measured"
+msgstr "Đã đo"
+
+#: src/studio/settings.rs
+msgid "Hold a physical ruler against the {mm} mm ruler above and enter its actual length to calibrate Actual Size (100%) for this monitor."
+msgstr "Đặt thước thật lên thước {mm} mm ở trên và nhập chiều dài thực tế để hiệu chỉnh Cỡ thật (100%) cho màn hình này."
 
 #: src/studio/settings.rs
 msgid "Interface size"

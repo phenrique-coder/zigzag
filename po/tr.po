@@ -10509,34 +10509,6 @@ msgid "1 shows your design at its real size on this screen (View › Actual Size
 msgstr "1, tasarımı bu ekranda gerçek boyutunda gösterir (Görüntü › Gerçek Boyut). 2 ve 3 işaretçinin çevresinde bu yakınlaştırmalara gider. Aynı tuşa yeniden basmak bulunduğunuz yere döner."
 
 #: src/studio/settings.rs
-msgid "Screen Size"
-msgstr "Ekran boyutu"
-
-#: src/studio/settings.rs
-msgid "Monitor"
-msgstr "Monitör"
-
-#: src/studio/settings.rs
-msgid "Calibrated"
-msgstr "Kalibre edildi"
-
-#: src/studio/settings.rs
-msgid "Restore Automatic"
-msgstr "Otomatiğe geri yükle"
-
-#: src/studio/settings.rs
-msgid "Measured"
-msgstr "Ölçülen"
-
-#: src/studio/settings.rs
-msgid "Length of the 100 mm ruler above measured with a physical ruler"
-msgstr "Yukarıdaki 100 mm cetvelin fiziksel cetvelle ölçülen uzunluğu"
-
-#: src/studio/settings.rs
-msgid "Hold a physical ruler against the 100 mm ruler above and enter its actual length to calibrate Actual Size (100%) for this monitor."
-msgstr "Bu monitör için Gerçek boyutu (%100) kalibre etmek üzere yukarıdaki 100 mm cetvele fiziksel bir cetvel tutun ve gerçek uzunluğunu girin."
-
-#: src/studio/settings.rs
 msgid "AI"
 msgstr "Yapay zekâ"
 
@@ -10615,6 +10587,34 @@ msgstr "Bu sürüm"
 #: src/studio/settings.rs
 msgid "Check Now"
 msgstr "Şimdi Denetle"
+
+#: src/studio/settings.rs
+msgid "Screen Size"
+msgstr "Ekran boyutu"
+
+#: src/studio/settings.rs
+msgid "Monitor"
+msgstr "Monitör"
+
+#: src/studio/settings.rs
+msgid "Calibrated"
+msgstr "Kalibre edildi"
+
+#: src/studio/settings.rs
+msgid "Restore Automatic"
+msgstr "Otomatiğe geri yükle"
+
+#: src/studio/settings.rs
+msgid "Length of the {mm} mm ruler above measured with a physical ruler"
+msgstr "Yukarıdaki {mm} mm cetvelin fiziksel cetvelle ölçülen uzunluğu"
+
+#: src/studio/settings.rs
+msgid "Measured"
+msgstr "Ölçülen"
+
+#: src/studio/settings.rs
+msgid "Hold a physical ruler against the {mm} mm ruler above and enter its actual length to calibrate Actual Size (100%) for this monitor."
+msgstr "Bu monitör için Gerçek boyutu (%100) kalibre etmek üzere yukarıdaki {mm} mm cetvele fiziksel bir cetvel tutun ve gerçek uzunluğunu girin."
 
 #: src/studio/settings.rs
 msgid "Interface size"

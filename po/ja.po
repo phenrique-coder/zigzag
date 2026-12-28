@@ -10376,34 +10376,6 @@ msgid "1 shows your design at its real size on this screen (View › Actual Size
 msgstr "1 でこの画面上にデザインを実寸で表示します（表示 › 実寸表示）。2 と 3 でポインターを中心にこれらの倍率に切り替えます。同じキーをもう一度押すと元に戻ります。"
 
 #: src/studio/settings.rs
-msgid "Screen Size"
-msgstr "画面サイズ"
-
-#: src/studio/settings.rs
-msgid "Monitor"
-msgstr "モニター"
-
-#: src/studio/settings.rs
-msgid "Calibrated"
-msgstr "調整済み"
-
-#: src/studio/settings.rs
-msgid "Restore Automatic"
-msgstr "自動に戻す"
-
-#: src/studio/settings.rs
-msgid "Measured"
-msgstr "実測値"
-
-#: src/studio/settings.rs
-msgid "Length of the 100 mm ruler above measured with a physical ruler"
-msgstr "実際の定規で測った上の 100 mm 定規の長さ"
-
-#: src/studio/settings.rs
-msgid "Hold a physical ruler against the 100 mm ruler above and enter its actual length to calibrate Actual Size (100%) for this monitor."
-msgstr "実際の定規を上の 100 mm 定規に当てて実測値を入力し、このモニターの実寸 (100%) を調整します。"
-
-#: src/studio/settings.rs
 msgid "AI"
 msgstr "AI"
 
@@ -10482,6 +10454,34 @@ msgstr "このバージョン"
 #: src/studio/settings.rs
 msgid "Check Now"
 msgstr "今すぐ確認"
+
+#: src/studio/settings.rs
+msgid "Screen Size"
+msgstr "画面サイズ"
+
+#: src/studio/settings.rs
+msgid "Monitor"
+msgstr "モニター"
+
+#: src/studio/settings.rs
+msgid "Calibrated"
+msgstr "調整済み"
+
+#: src/studio/settings.rs
+msgid "Restore Automatic"
+msgstr "自動に戻す"
+
+#: src/studio/settings.rs
+msgid "Length of the {mm} mm ruler above measured with a physical ruler"
+msgstr "実際の定規で測った上の {mm} mm 定規の長さ"
+
+#: src/studio/settings.rs
+msgid "Measured"
+msgstr "実測値"
+
+#: src/studio/settings.rs
+msgid "Hold a physical ruler against the {mm} mm ruler above and enter its actual length to calibrate Actual Size (100%) for this monitor."
+msgstr "実際の定規を上の {mm} mm 定規に当てて実測値を入力し、このモニターの実寸 (100%) を調整します。"
 
 #: src/studio/settings.rs
 msgid "Interface size"

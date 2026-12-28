@@ -10509,34 +10509,6 @@ msgid "1 shows your design at its real size on this screen (View › Actual Size
 msgstr "1 mostra o design no tamanho real nesta tela (Visualizar › Tamanho real). 2 e 3 vão para estes zooms, em torno do ponteiro. A mesma tecla de novo volta para onde você estava."
 
 #: src/studio/settings.rs
-msgid "Screen Size"
-msgstr "Tamanho da tela"
-
-#: src/studio/settings.rs
-msgid "Monitor"
-msgstr "Monitor"
-
-#: src/studio/settings.rs
-msgid "Calibrated"
-msgstr "Calibrado"
-
-#: src/studio/settings.rs
-msgid "Restore Automatic"
-msgstr "Restaurar automático"
-
-#: src/studio/settings.rs
-msgid "Measured"
-msgstr "Medido"
-
-#: src/studio/settings.rs
-msgid "Length of the 100 mm ruler above measured with a physical ruler"
-msgstr "Comprimento da régua de 100 mm acima medido com uma régua física"
-
-#: src/studio/settings.rs
-msgid "Hold a physical ruler against the 100 mm ruler above and enter its actual length to calibrate Actual Size (100%) for this monitor."
-msgstr "Encoste uma régua física na régua de 100 mm acima e informe o comprimento real medido para calibrar o Tamanho real (100%) deste monitor."
-
-#: src/studio/settings.rs
 msgid "AI"
 msgstr "IA"
 
@@ -10615,6 +10587,34 @@ msgstr "Esta versão"
 #: src/studio/settings.rs
 msgid "Check Now"
 msgstr "Verificar agora"
+
+#: src/studio/settings.rs
+msgid "Screen Size"
+msgstr "Tamanho da tela"
+
+#: src/studio/settings.rs
+msgid "Monitor"
+msgstr "Monitor"
+
+#: src/studio/settings.rs
+msgid "Calibrated"
+msgstr "Calibrado"
+
+#: src/studio/settings.rs
+msgid "Restore Automatic"
+msgstr "Restaurar automático"
+
+#: src/studio/settings.rs
+msgid "Length of the {mm} mm ruler above measured with a physical ruler"
+msgstr "Comprimento da régua de {mm} mm acima medido com uma régua física"
+
+#: src/studio/settings.rs
+msgid "Measured"
+msgstr "Medido"
+
+#: src/studio/settings.rs
+msgid "Hold a physical ruler against the {mm} mm ruler above and enter its actual length to calibrate Actual Size (100%) for this monitor."
+msgstr "Encoste uma régua física na régua de {mm} mm acima e informe o comprimento real medido para calibrar o Tamanho real (100%) deste monitor."
 
 #: src/studio/settings.rs
 msgid "Interface size"

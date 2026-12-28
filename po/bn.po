@@ -10509,34 +10509,6 @@ msgid "1 shows your design at its real size on this screen (View › Actual Size
 msgstr "1 চাপলে এই স্ক্রিনে ডিজাইন আসল মাপে দেখায় (ভিউ › আসল মাপ)। 2 ও 3 মাউসের জায়গা ধরে এই জুমে যায়। একই কী আবার চাপলে আগের জায়গায় ফেরে।"
 
 #: src/studio/settings.rs
-msgid "Screen Size"
-msgstr "স্ক্রিনের মাপ"
-
-#: src/studio/settings.rs
-msgid "Monitor"
-msgstr "মনিটর"
-
-#: src/studio/settings.rs
-msgid "Calibrated"
-msgstr "ক্যালিব্রেটেড"
-
-#: src/studio/settings.rs
-msgid "Restore Automatic"
-msgstr "স্বয়ংক্রিয় ফিরিয়ে আনুন"
-
-#: src/studio/settings.rs
-msgid "Measured"
-msgstr "মাপা দৈর্ঘ্য"
-
-#: src/studio/settings.rs
-msgid "Length of the 100 mm ruler above measured with a physical ruler"
-msgstr "আসল স্কেল দিয়ে মাপা উপরের 100 mm স্কেলের দৈর্ঘ্য"
-
-#: src/studio/settings.rs
-msgid "Hold a physical ruler against the 100 mm ruler above and enter its actual length to calibrate Actual Size (100%) for this monitor."
-msgstr "এই মনিটরের আসল মাপ (100%) ক্যালিব্রেট করতে উপরের 100 mm স্কেলের পাশে একটি আসল স্কেল ধরে মাপা দৈর্ঘ্য লিখুন।"
-
-#: src/studio/settings.rs
 msgid "AI"
 msgstr "AI"
 
@@ -10615,6 +10587,34 @@ msgstr "এই সংস্করণ"
 #: src/studio/settings.rs
 msgid "Check Now"
 msgstr "এখনই দেখুন"
+
+#: src/studio/settings.rs
+msgid "Screen Size"
+msgstr "স্ক্রিনের মাপ"
+
+#: src/studio/settings.rs
+msgid "Monitor"
+msgstr "মনিটর"
+
+#: src/studio/settings.rs
+msgid "Calibrated"
+msgstr "ক্যালিব্রেটেড"
+
+#: src/studio/settings.rs
+msgid "Restore Automatic"
+msgstr "স্বয়ংক্রিয় ফিরিয়ে আনুন"
+
+#: src/studio/settings.rs
+msgid "Length of the {mm} mm ruler above measured with a physical ruler"
+msgstr "আসল স্কেল দিয়ে মাপা উপরের {mm} mm স্কেলের দৈর্ঘ্য"
+
+#: src/studio/settings.rs
+msgid "Measured"
+msgstr "মাপা দৈর্ঘ্য"
+
+#: src/studio/settings.rs
+msgid "Hold a physical ruler against the {mm} mm ruler above and enter its actual length to calibrate Actual Size (100%) for this monitor."
+msgstr "এই মনিটরের আসল মাপ (100%) ক্যালিব্রেট করতে উপরের {mm} mm স্কেলের পাশে একটি আসল স্কেল ধরে মাপা দৈর্ঘ্য লিখুন।"
 
 #: src/studio/settings.rs
 msgid "Interface size"

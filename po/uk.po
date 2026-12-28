@@ -11047,34 +11047,6 @@ msgid "1 shows your design at its real size on this screen (View › Actual Size
 msgstr "Клавіша 1 відображає дизайн на екрані у фактичному розмірі (Вигляд › Фактичний розмір). Клавіші 2 та 3 встановлюють заданий масштаб відносно вказівника. Повторне натискання тієї самої клавіші повертає попередній масштаб."
 
 #: src/studio/settings.rs
-msgid "Screen Size"
-msgstr "Розмір екрана"
-
-#: src/studio/settings.rs
-msgid "Monitor"
-msgstr "Монітор"
-
-#: src/studio/settings.rs
-msgid "Calibrated"
-msgstr "Відкалібровано"
-
-#: src/studio/settings.rs
-msgid "Restore Automatic"
-msgstr "Відновити автоматично"
-
-#: src/studio/settings.rs
-msgid "Measured"
-msgstr "Виміряно"
-
-#: src/studio/settings.rs
-msgid "Length of the 100 mm ruler above measured with a physical ruler"
-msgstr "Довжина лінійки 100 мм вище, виміряна фізичною лінійкою"
-
-#: src/studio/settings.rs
-msgid "Hold a physical ruler against the 100 mm ruler above and enter its actual length to calibrate Actual Size (100%) for this monitor."
-msgstr "Прикладіть фізичну лінійку до лінійки 100 мм вище та введіть її реальну довжину, щоб відкалібрувати фактичний розмір (100%) для цього монітора."
-
-#: src/studio/settings.rs
 msgid "AI"
 msgstr "ШІ"
 
@@ -11156,6 +11128,34 @@ msgstr "Поточна версія"
 #: src/studio/settings.rs
 msgid "Check Now"
 msgstr "Перевірити зараз"
+
+#: src/studio/settings.rs
+msgid "Screen Size"
+msgstr "Розмір екрана"
+
+#: src/studio/settings.rs
+msgid "Monitor"
+msgstr "Монітор"
+
+#: src/studio/settings.rs
+msgid "Calibrated"
+msgstr "Відкалібровано"
+
+#: src/studio/settings.rs
+msgid "Restore Automatic"
+msgstr "Відновити автоматично"
+
+#: src/studio/settings.rs
+msgid "Length of the {mm} mm ruler above measured with a physical ruler"
+msgstr "Довжина лінійки {mm} мм вище, виміряна фізичною лінійкою"
+
+#: src/studio/settings.rs
+msgid "Measured"
+msgstr "Виміряно"
+
+#: src/studio/settings.rs
+msgid "Hold a physical ruler against the {mm} mm ruler above and enter its actual length to calibrate Actual Size (100%) for this monitor."
+msgstr "Прикладіть фізичну лінійку до лінійки {mm} мм вище та введіть її реальну довжину, щоб відкалібрувати фактичний розмір (100%) для цього монітора."
 
 #: src/studio/settings.rs
 msgid "Interface size"

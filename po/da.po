@@ -8294,7 +8294,7 @@ msgstr "Roter"
 msgid "Rotation angle"
 msgstr "Rotationsvinkel"
 
-#: src/studio/layout.rs src/studio/trace_ui.rs
+#: src/studio/layout.rs src/studio/settings.rs src/studio/trace_ui.rs
 msgid "Apply"
 msgstr "Anvend"
 
@@ -10584,6 +10584,34 @@ msgstr "Denne version"
 #: src/studio/settings.rs
 msgid "Check Now"
 msgstr "Søg nu"
+
+#: src/studio/settings.rs
+msgid "Screen Size"
+msgstr "Skærmstørrelse"
+
+#: src/studio/settings.rs
+msgid "Monitor"
+msgstr "Skærm"
+
+#: src/studio/settings.rs
+msgid "Calibrated"
+msgstr "Kalibreret"
+
+#: src/studio/settings.rs
+msgid "Restore Automatic"
+msgstr "Gendan automatisk"
+
+#: src/studio/settings.rs
+msgid "Length of the {mm} mm ruler above measured with a physical ruler"
+msgstr "Længden af {mm} mm-linealen ovenfor målt med en fysisk lineal"
+
+#: src/studio/settings.rs
+msgid "Measured"
+msgstr "Målt"
+
+#: src/studio/settings.rs
+msgid "Hold a physical ruler against the {mm} mm ruler above and enter its actual length to calibrate Actual Size (100%) for this monitor."
+msgstr "Hold en fysisk lineal op mod {mm} mm-linealen ovenfor, og indtast den målte længde for at kalibrere Faktisk størrelse (100%) for denne skærm."
 
 #: src/studio/settings.rs
 msgid "Interface size"
@@ -14464,6 +14492,10 @@ msgid "Connect {name}"
 msgstr "Forbind {name}"
 
 #: src/studio/zoom.rs
+msgid "Zoom: 100% is your design's real size on this screen (calibrated)"
+msgstr "Zoom: 100% er designets virkelige størrelse på denne skærm (kalibreret)"
+
+#: src/studio/zoom.rs
 msgid "Zoom: 100% is your design's real size on this screen"
 msgstr "Zoom: 100% er designets virkelige størrelse på denne skærm"
 
@@ -14474,6 +14506,10 @@ msgstr "Zoom: skærmen oplyser ikke sin størrelse, så 100% er cirka den virkel
 #: src/studio/zoom.rs
 msgid "Zoom %"
 msgstr "Zoom %"
+
+#: src/studio/zoom.rs
+msgid "Calibrate Screen…"
+msgstr "Kalibrer skærm…"
 
 #: src/studio/zoom.rs
 msgid "Zoom level"

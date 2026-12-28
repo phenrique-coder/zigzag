@@ -10509,34 +10509,6 @@ msgid "1 shows your design at its real size on this screen (View › Actual Size
 msgstr "1 toont je ontwerp op ware grootte op dit scherm (Weergave › Ware grootte). 2 en 3 gaan naar deze zooms, rond de aanwijzer. Dezelfde toets nog eens gaat terug naar waar je was."
 
 #: src/studio/settings.rs
-msgid "Screen Size"
-msgstr "Schermgrootte"
-
-#: src/studio/settings.rs
-msgid "Monitor"
-msgstr "Monitor"
-
-#: src/studio/settings.rs
-msgid "Calibrated"
-msgstr "Gekalibreerd"
-
-#: src/studio/settings.rs
-msgid "Restore Automatic"
-msgstr "Automatisch herstellen"
-
-#: src/studio/settings.rs
-msgid "Measured"
-msgstr "Gemeten"
-
-#: src/studio/settings.rs
-msgid "Length of the 100 mm ruler above measured with a physical ruler"
-msgstr "Lengte van de 100 mm-liniaal hierboven gemeten met een fysieke liniaal"
-
-#: src/studio/settings.rs
-msgid "Hold a physical ruler against the 100 mm ruler above and enter its actual length to calibrate Actual Size (100%) for this monitor."
-msgstr "Houd een fysieke liniaal langs de 100 mm-liniaal hierboven en vul de gemeten lengte in om Ware grootte (100%) voor deze monitor te kalibreren."
-
-#: src/studio/settings.rs
 msgid "AI"
 msgstr "AI"
 
@@ -10615,6 +10587,34 @@ msgstr "Deze versie"
 #: src/studio/settings.rs
 msgid "Check Now"
 msgstr "Controleer nu"
+
+#: src/studio/settings.rs
+msgid "Screen Size"
+msgstr "Schermgrootte"
+
+#: src/studio/settings.rs
+msgid "Monitor"
+msgstr "Monitor"
+
+#: src/studio/settings.rs
+msgid "Calibrated"
+msgstr "Gekalibreerd"
+
+#: src/studio/settings.rs
+msgid "Restore Automatic"
+msgstr "Automatisch herstellen"
+
+#: src/studio/settings.rs
+msgid "Length of the {mm} mm ruler above measured with a physical ruler"
+msgstr "Lengte van de {mm} mm-liniaal hierboven gemeten met een fysieke liniaal"
+
+#: src/studio/settings.rs
+msgid "Measured"
+msgstr "Gemeten"
+
+#: src/studio/settings.rs
+msgid "Hold a physical ruler against the {mm} mm ruler above and enter its actual length to calibrate Actual Size (100%) for this monitor."
+msgstr "Houd een fysieke liniaal langs de {mm} mm-liniaal hierboven en vul de gemeten lengte in om Ware grootte (100%) voor deze monitor te kalibreren."
 
 #: src/studio/settings.rs
 msgid "Interface size"

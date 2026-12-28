@@ -10509,34 +10509,6 @@ msgid "1 shows your design at its real size on this screen (View › Actual Size
 msgstr "1 इस स्क्रीन पर डिज़ाइन को असली साइज़ में दिखाता है (व्यू › असली साइज़)। 2 और 3 पॉइंटर की जगह पर इन ज़ूम तक ले जाते हैं। वही कुंजी फिर दबाने पर आप वहीं लौटते हैं जहाँ थे।"
 
 #: src/studio/settings.rs
-msgid "Screen Size"
-msgstr "स्क्रीन का साइज़"
-
-#: src/studio/settings.rs
-msgid "Monitor"
-msgstr "मॉनिटर"
-
-#: src/studio/settings.rs
-msgid "Calibrated"
-msgstr "कैलिब्रेटेड"
-
-#: src/studio/settings.rs
-msgid "Restore Automatic"
-msgstr "स्वचालित बहाल करें"
-
-#: src/studio/settings.rs
-msgid "Measured"
-msgstr "मापा गया"
-
-#: src/studio/settings.rs
-msgid "Length of the 100 mm ruler above measured with a physical ruler"
-msgstr "असली स्केल से मापी गई ऊपर के 100 mm स्केल की लंबाई"
-
-#: src/studio/settings.rs
-msgid "Hold a physical ruler against the 100 mm ruler above and enter its actual length to calibrate Actual Size (100%) for this monitor."
-msgstr "इस मॉनिटर के लिए असली साइज़ (100%) कैलिब्रेट करने हेतु ऊपर के 100 mm स्केल के सामने असली स्केल रखकर उसकी मापी गई लंबाई दर्ज करें।"
-
-#: src/studio/settings.rs
 msgid "AI"
 msgstr "AI"
 
@@ -10615,6 +10587,34 @@ msgstr "यह वर्शन"
 #: src/studio/settings.rs
 msgid "Check Now"
 msgstr "अभी देखें"
+
+#: src/studio/settings.rs
+msgid "Screen Size"
+msgstr "स्क्रीन का साइज़"
+
+#: src/studio/settings.rs
+msgid "Monitor"
+msgstr "मॉनिटर"
+
+#: src/studio/settings.rs
+msgid "Calibrated"
+msgstr "कैलिब्रेटेड"
+
+#: src/studio/settings.rs
+msgid "Restore Automatic"
+msgstr "स्वचालित बहाल करें"
+
+#: src/studio/settings.rs
+msgid "Length of the {mm} mm ruler above measured with a physical ruler"
+msgstr "असली स्केल से मापी गई ऊपर के {mm} mm स्केल की लंबाई"
+
+#: src/studio/settings.rs
+msgid "Measured"
+msgstr "मापा गया"
+
+#: src/studio/settings.rs
+msgid "Hold a physical ruler against the {mm} mm ruler above and enter its actual length to calibrate Actual Size (100%) for this monitor."
+msgstr "इस मॉनिटर के लिए असली साइज़ (100%) कैलिब्रेट करने हेतु ऊपर के {mm} mm स्केल के सामने असली स्केल रखकर उसकी मापी गई लंबाई दर्ज करें।"
 
 #: src/studio/settings.rs
 msgid "Interface size"

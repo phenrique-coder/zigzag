@@ -10509,34 +10509,6 @@ msgid "1 shows your design at its real size on this screen (View › Actual Size
 msgstr "1 affiche le motif à sa taille réelle sur cet écran (Présentation › Taille réelle). 2 et 3 passent à ces zooms, autour du pointeur. La même touche à nouveau revient où vous étiez."
 
 #: src/studio/settings.rs
-msgid "Screen Size"
-msgstr "Taille de l’écran"
-
-#: src/studio/settings.rs
-msgid "Monitor"
-msgstr "Moniteur"
-
-#: src/studio/settings.rs
-msgid "Calibrated"
-msgstr "Calibré"
-
-#: src/studio/settings.rs
-msgid "Restore Automatic"
-msgstr "Rétablir l’automatique"
-
-#: src/studio/settings.rs
-msgid "Measured"
-msgstr "Mesuré"
-
-#: src/studio/settings.rs
-msgid "Length of the 100 mm ruler above measured with a physical ruler"
-msgstr "Longueur de la règle de 100 mm ci-dessus mesurée avec une règle physique"
-
-#: src/studio/settings.rs
-msgid "Hold a physical ruler against the 100 mm ruler above and enter its actual length to calibrate Actual Size (100%) for this monitor."
-msgstr "Placez une règle physique contre la règle de 100 mm ci-dessus et saisissez sa longueur réelle pour calibrer la taille réelle (100 %) de ce moniteur."
-
-#: src/studio/settings.rs
 msgid "AI"
 msgstr "IA"
 
@@ -10615,6 +10587,34 @@ msgstr "Cette version"
 #: src/studio/settings.rs
 msgid "Check Now"
 msgstr "Vérifier"
+
+#: src/studio/settings.rs
+msgid "Screen Size"
+msgstr "Taille de l’écran"
+
+#: src/studio/settings.rs
+msgid "Monitor"
+msgstr "Moniteur"
+
+#: src/studio/settings.rs
+msgid "Calibrated"
+msgstr "Calibré"
+
+#: src/studio/settings.rs
+msgid "Restore Automatic"
+msgstr "Rétablir l’automatique"
+
+#: src/studio/settings.rs
+msgid "Length of the {mm} mm ruler above measured with a physical ruler"
+msgstr "Longueur de la règle de {mm} mm ci-dessus mesurée avec une règle physique"
+
+#: src/studio/settings.rs
+msgid "Measured"
+msgstr "Mesuré"
+
+#: src/studio/settings.rs
+msgid "Hold a physical ruler against the {mm} mm ruler above and enter its actual length to calibrate Actual Size (100%) for this monitor."
+msgstr "Placez une règle physique contre la règle de {mm} mm ci-dessus et saisissez sa longueur réelle pour calibrer la taille réelle (100 %) de ce moniteur."
 
 #: src/studio/settings.rs
 msgid "Interface size"

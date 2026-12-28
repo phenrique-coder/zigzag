@@ -270,9 +270,11 @@ pub struct Prefs {
     /// The zooms the keys 2 and 3 go to, in percent of the design's real
     /// size (1 is the real size: see `zoom`).
     pub zoom_keys: [u32; 2],
-    /// Manual screen density overrides (in pixels per inch) keyed by
-    /// monitor identifier, so Actual Size (100%) matches a physical ruler.
-    pub display_ppi: std::collections::BTreeMap<String, f32>,
+    /// Manual screen calibrations keyed by hardware monitor identifier
+    /// (EDID or macOS display UUID), so Actual Size (100%) matches a
+    /// physical ruler on each monitor.
+    pub display_calibration:
+        std::collections::BTreeMap<String, crate::zoom::ScreenCalibration>,
     /// Where the checks draw the line (Settings › Checks), and the name
     /// they were given (a shop's, say, when read from its file). Kept in a
     /// file of their own, `stitch-limits.json` beside this one, in the
@@ -341,7 +343,7 @@ impl Default for Prefs {
             view: KeptView::default(),
             fabric_list: false,
             zoom_keys: crate::zoom::FIRST_KEYS,
-            display_ppi: Default::default(),
+            display_calibration: Default::default(),
             limits: Default::default(),
             limits_name: None,
             template_margin_mm: zigzag::formats::template::MARGIN_DEFAULT_MM,
@@ -557,12 +559,15 @@ impl Prefs {
         }
         if let Some(map) = v["display_ppi"].as_object() {
             for (k, val) in map {
-                if let Some(ppi) = val
-                    .as_f64()
-                    .map(|n| n as f32)
-                    .filter(|ppi| ppi.is_finite() && crate::zoom::PPI_RANGE.contains(ppi))
-                {
-                    p.display_ppi.insert(k.clone(), ppi);
+                if let Some(cal) = crate::zoom::ScreenCalibration::from_json(val) {
+                    p.display_calibration.insert(k.clone(), cal);
+                }
+            }
+        }
+        if let Some(map) = v["display_calibration"].as_object() {
+            for (k, val) in map {
+                if let Some(cal) = crate::zoom::ScreenCalibration::from_json(val) {
+                    p.display_calibration.insert(k.clone(), cal);
                 }
             }
         }
@@ -776,7 +781,12 @@ impl Prefs {
         v["font_preview_share"] = self.font_preview_share.into();
         v["pen_smart_guides"] = self.pen_smart_guides.into();
         v["pen_grid"] = self.pen_grid.into();
-        v["display_ppi"] = serde_json::json!(self.display_ppi);
+        v["display_calibration"] = serde_json::Value::Object(
+            self.display_calibration
+                .iter()
+                .map(|(k, c)| (k.clone(), c.to_json()))
+                .collect(),
+        );
         v["view"] = self.view.to_json();
         if let Some(dir) = path.parent() {
             let _ = std::fs::create_dir_all(dir);
@@ -910,6 +920,16 @@ pub struct SettingsUi {
     /// Appearance: the theme (its id) being exported, while the file dialog
     /// asks where.
     pub exporting: Option<String>,
+}
+
+/// Choose the longest whole-centimetre calibration ruler that fits within
+/// `max_w` points without being cut off (100 mm normally; shorter on
+/// high-density scaled displays such as a MacBook set to More Space).
+fn pick_ruler_mm(ppmm: f32, max_w: f32) -> u32 {
+    [100_u32, 80, 60, 50, 40, 20, 10]
+        .into_iter()
+        .find(|&mm| (mm as f32) * ppmm <= max_w)
+        .unwrap_or(10)
 }
 
 /// The window, laid out as Illustrator's Preferences are: the sections
@@ -2387,165 +2407,7 @@ impl Studio {
             tr("1 shows your design at its real size on this screen (View › Actual Size). 2 and 3 go to these zooms, about the pointer. The same key again goes back to where you were."),
         );
 
-        if std::mem::take(&mut self.settings_ui.to_screen_size) {
-            ui.scroll_to_cursor(Some(egui::Align::TOP));
-        }
-        group(ui, tr("Screen Size"), false);
-        let mon_key = self.monitor_key().to_string();
-        let auto_ppi = self.automatic_ppi();
-        let mut ppi = prefs
-            .display_ppi
-            .get(&mon_key)
-            .copied()
-            .unwrap_or(auto_ppi);
-        let is_calibrated = prefs.display_ppi.contains_key(&mon_key);
-        let measured_id = ui.make_persistent_id(("display-measured-mm", &mon_key));
-        row(ui, tr("Monitor"), |ui, _| {
-            let mode = if is_calibrated {
-                tr("Calibrated")
-            } else {
-                tr("Automatic")
-            };
-            let status = match self.monitor_display_name() {
-                Some(name) => format!("{name} — {mode}"),
-                None => mode.to_string(),
-            };
-            ui.label(status);
-            if is_calibrated
-                && crate::dialog::secondary(ui, tr("Restore Automatic")).clicked()
-            {
-                prefs.display_ppi.remove(&mon_key);
-                ppi = auto_ppi;
-                ui.data_mut(|d| d.remove::<String>(measured_id));
-            }
-        });
-
-        // Fixed 100 mm (10 cm) test ruler with mm and cm divisions, scaled by
-        // the monitor's effective scale so it physically measures 100 mm once
-        // calibrated.
-        const RULER_MM: f32 = 100.0;
-        let ppp = ui.ctx().pixels_per_point().max(0.1);
-        let ppmm = ((ppi / 25.4) / ppp).max(0.5);
-        let bar_w = RULER_MM * ppmm;
-        egui::ScrollArea::horizontal()
-            .id_salt("settings-calibration-ruler")
-            .max_width(ui.available_width())
-            .show(ui, |ui| {
-                let (bar_rect, _) =
-                    ui.allocate_exact_size(egui::vec2(bar_w, 34.0), egui::Sense::hover());
-                let p = ui.painter();
-                let vis = ui.visuals();
-                p.rect_filled(bar_rect, 0.0, vis.extreme_bg_color);
-                p.rect_stroke(
-                    bar_rect,
-                    0.0,
-                    vis.widgets.noninteractive.bg_stroke,
-                    egui::StrokeKind::Inside,
-                );
-                let tick_c = vis.text_color().linear_multiply(0.8);
-                let label_c = vis.text_color().linear_multiply(0.9);
-                for mm in 0..=100 {
-                    let x = bar_rect.left() + (mm as f32 / RULER_MM) * bar_w;
-                    let is_cm = mm % 10 == 0;
-                    let is_half_cm = mm % 5 == 0;
-                    if !is_cm && !is_half_cm && ppmm < 1.8 {
-                        continue;
-                    }
-                    if is_half_cm && !is_cm && ppmm * 5.0 < 4.0 {
-                        continue;
-                    }
-                    let (h, stroke_w) = if is_cm {
-                        (13.0, 1.2)
-                    } else if is_half_cm {
-                        (8.5, 1.0)
-                    } else {
-                        (5.0, 1.0)
-                    };
-                    p.line_segment(
-                        [egui::pos2(x, bar_rect.top()), egui::pos2(x, bar_rect.top() + h)],
-                        egui::Stroke::new(stroke_w, tick_c),
-                    );
-                    if is_cm {
-                        let cm = mm / 10;
-                        if cm == 0 {
-                            p.text(
-                                egui::pos2(bar_rect.left() + 3.0, bar_rect.top() + 15.0),
-                                egui::Align2::LEFT_TOP,
-                                "0",
-                                egui::FontId::proportional(9.5),
-                                label_c,
-                            );
-                        } else if cm == 10 {
-                            p.text(
-                                egui::pos2(bar_rect.right() - 3.0, bar_rect.top() + 15.0),
-                                egui::Align2::RIGHT_TOP,
-                                "10 cm",
-                                egui::FontId::proportional(9.5),
-                                label_c,
-                            );
-                        } else if ppmm * 10.0 >= 18.0 && x < bar_rect.right() - 36.0 {
-                            p.text(
-                                egui::pos2(x, bar_rect.top() + 15.0),
-                                egui::Align2::CENTER_TOP,
-                                format!("{cm}"),
-                                egui::FontId::proportional(9.5),
-                                label_c,
-                            );
-                        }
-                    }
-                }
-            });
-
-        let default_measured = "100.0".to_string();
-        let mut draft = ui
-            .data_mut(|d| d.get_temp::<String>(measured_id))
-            .unwrap_or_else(|| default_measured.clone());
-        let parsed_mm = crate::units::Unit::Mm
-            .parse(&draft)
-            .filter(|v| v.is_finite() && (15.0..=500.0).contains(v));
-        let can_apply = parsed_mm.is_some_and(|m| (m - 100.0).abs() > 0.05);
-        let mut commit_measured = false;
-        row(ui, tr("Measured"), |ui, lid| {
-            let resp = ui
-                .add(
-                    egui::TextEdit::singleline(&mut draft)
-                        .id(measured_id)
-                        .desired_width(68.0),
-                )
-                .labelled_by(lid)
-                .on_hover_text(tr("Length of the 100 mm ruler above measured with a physical ruler"));
-            ui.label(crate::units::Unit::Mm.suffix());
-            if resp.changed() {
-                ui.data_mut(|d| d.insert_temp(measured_id, draft.clone()));
-            }
-            if resp.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Escape)) {
-                draft = default_measured.clone();
-                ui.data_mut(|d| d.remove::<String>(measured_id));
-            } else if resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
-                commit_measured = true;
-            }
-            if ui
-                .add_enabled(
-                    can_apply,
-                    egui::Button::new(tr("Apply")).min_size(egui::vec2(0.0, 24.0)),
-                )
-                .clicked()
-            {
-                commit_measured = true;
-            }
-        });
-        if commit_measured {
-            if let Some(measured_mm) = parsed_mm {
-                let next_ppi = (((ppi as f64) * (RULER_MM as f64) / measured_mm) as f32)
-                    .clamp(*crate::zoom::PPI_RANGE.start(), *crate::zoom::PPI_RANGE.end());
-                prefs.display_ppi.insert(mon_key.clone(), next_ppi);
-            }
-            ui.data_mut(|d| d.remove::<String>(measured_id));
-        }
-        note(
-            ui,
-            tr("Hold a physical ruler against the 100 mm ruler above and enter its actual length to calibrate Actual Size (100%) for this monitor."),
-        );
+        self.settings_screen_size(ui, &mut prefs);
 
         if crate::platform::PROGRAMS {
             group(ui, tr("AI"), false);
@@ -2658,6 +2520,165 @@ impl Studio {
             // (The interface size is taken up at the start of a frame.)
             ui.ctx().request_repaint();
         }
+    }
+
+    fn settings_screen_size(&mut self, ui: &mut egui::Ui, prefs: &mut Prefs) {
+        if std::mem::take(&mut self.settings_ui.to_screen_size) {
+            ui.scroll_to_cursor(Some(egui::Align::TOP));
+        }
+        group(ui, tr("Screen Size"), false);
+        let mon_key = self.monitor_key().to_string();
+        let is_calibrated = prefs.display_calibration.contains_key(&mon_key);
+        let ppp = ui.ctx().pixels_per_point().max(0.1);
+        let mut ppmm = self.screen_points_per_mm_for(prefs, ppp).max(0.5);
+        let max_ruler_w = (ui.available_width() - 8.0).max(80.0);
+        let mut ruler_mm = pick_ruler_mm(ppmm, max_ruler_w);
+        let mut measured_id = ui.make_persistent_id(("display-measured-mm", &mon_key, ruler_mm));
+
+        row(ui, tr("Monitor"), |ui, _| {
+            let mode = if is_calibrated {
+                tr("Calibrated")
+            } else {
+                tr("Automatic")
+            };
+            let status = match self.monitor_display_name() {
+                Some(name) => format!("{name} — {mode}"),
+                None => mode.to_string(),
+            };
+            ui.label(status);
+            if is_calibrated && crate::dialog::secondary(ui, tr("Restore Automatic")).clicked() {
+                prefs.display_calibration.remove(&mon_key);
+                ui.data_mut(|d| d.remove::<String>(measured_id));
+                ppmm = self.screen_points_per_mm_for(prefs, ppp).max(0.5);
+                ruler_mm = pick_ruler_mm(ppmm, max_ruler_w);
+                measured_id = ui.make_persistent_id(("display-measured-mm", &mon_key, ruler_mm));
+            }
+        });
+
+        let ruler_f = ruler_mm as f32;
+        let bar_w = (ruler_f * ppmm).min(max_ruler_w);
+        let (bar_rect, _) =
+            ui.allocate_exact_size(egui::vec2(bar_w, 34.0), egui::Sense::hover());
+        let p = ui.painter();
+        let vis = ui.visuals();
+        p.rect_filled(bar_rect, 0.0, vis.extreme_bg_color);
+        p.rect_stroke(
+            bar_rect,
+            0.0,
+            vis.widgets.noninteractive.bg_stroke,
+            egui::StrokeKind::Inside,
+        );
+        let tick_c = vis.text_color().linear_multiply(0.8);
+        let label_c = vis.text_color().linear_multiply(0.9);
+        let end_cm = ruler_mm / 10;
+        for mm in 0..=ruler_mm {
+            let x = bar_rect.left() + (mm as f32 / ruler_f) * bar_w;
+            let is_cm = mm % 10 == 0;
+            let is_half_cm = mm % 5 == 0;
+            if !is_cm && !is_half_cm && ppmm < 1.8 {
+                continue;
+            }
+            if is_half_cm && !is_cm && ppmm * 5.0 < 4.0 {
+                continue;
+            }
+            let (h, stroke_w) = if is_cm {
+                (13.0, 1.2)
+            } else if is_half_cm {
+                (8.5, 1.0)
+            } else {
+                (5.0, 1.0)
+            };
+            p.line_segment(
+                [egui::pos2(x, bar_rect.top()), egui::pos2(x, bar_rect.top() + h)],
+                egui::Stroke::new(stroke_w, tick_c),
+            );
+            if is_cm {
+                let cm = mm / 10;
+                if cm == 0 {
+                    p.text(
+                        egui::pos2(bar_rect.left() + 3.0, bar_rect.top() + 15.0),
+                        egui::Align2::LEFT_TOP,
+                        "0",
+                        egui::FontId::proportional(9.5),
+                        label_c,
+                    );
+                } else if cm == end_cm {
+                    p.text(
+                        egui::pos2(bar_rect.right() - 3.0, bar_rect.top() + 15.0),
+                        egui::Align2::RIGHT_TOP,
+                        format!("{end_cm} cm"),
+                        egui::FontId::proportional(9.5),
+                        label_c,
+                    );
+                } else if ppmm * 10.0 >= 18.0 && x < bar_rect.right() - 36.0 {
+                    p.text(
+                        egui::pos2(x, bar_rect.top() + 15.0),
+                        egui::Align2::CENTER_TOP,
+                        format!("{cm}"),
+                        egui::FontId::proportional(9.5),
+                        label_c,
+                    );
+                }
+            }
+        }
+
+        let default_measured = format!("{ruler_f:.1}");
+        let mut draft = ui
+            .data_mut(|d| d.get_temp::<String>(measured_id))
+            .unwrap_or_else(|| default_measured.clone());
+        let min_mm = (ruler_f as f64) * 0.25;
+        let max_mm = (ruler_f as f64) * 4.0;
+        let parsed_mm = crate::units::Unit::Mm
+            .parse(&draft)
+            .filter(|v| v.is_finite() && (min_mm..=max_mm).contains(v));
+        let can_apply = parsed_mm.is_some_and(|m| (m - ruler_f as f64).abs() > 0.05);
+        let mut commit_measured = false;
+        let tip = tr!(
+            "Length of the {mm} mm ruler above measured with a physical ruler",
+            mm = ruler_mm
+        );
+        row(ui, tr("Measured"), |ui, lid| {
+            let resp = ui
+                .add(
+                    egui::TextEdit::singleline(&mut draft)
+                        .id(measured_id)
+                        .desired_width(68.0),
+                )
+                .labelled_by(lid)
+                .on_hover_text(&tip);
+            ui.label(crate::units::Unit::Mm.suffix());
+            if resp.changed() {
+                ui.data_mut(|d| d.insert_temp(measured_id, draft.clone()));
+            }
+            if resp.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+                draft = default_measured.clone();
+                ui.data_mut(|d| d.remove::<String>(measured_id));
+            } else if resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
+                commit_measured = true;
+            }
+            if ui
+                .add_enabled(
+                    can_apply,
+                    egui::Button::new(tr("Apply")).min_size(egui::vec2(0.0, 24.0)),
+                )
+                .clicked()
+            {
+                commit_measured = true;
+            }
+        });
+        if commit_measured {
+            if let Some(measured_mm) = parsed_mm {
+                self.calibrate_screen_in_prefs(prefs, ruler_f as f64, measured_mm);
+            }
+            ui.data_mut(|d| d.remove::<String>(measured_id));
+        }
+        note(
+            ui,
+            &tr!(
+                "Hold a physical ruler against the {mm} mm ruler above and enter its actual length to calibrate Actual Size (100%) for this monitor.",
+                mm = ruler_mm
+            ),
+        );
     }
 
     fn settings_interface_rows(&self, ui: &mut egui::Ui, prefs: &mut Prefs) {
@@ -3815,7 +3836,14 @@ mod tests {
         p.pen_smart_guides = false;
         assert!(p.pen_grid, "pen grid snapping on unless it's turned off");
         p.pen_grid = false;
-        p.display_ppi.insert("default".to_string(), 110.5);
+        p.display_calibration.insert(
+            "edid:DEL-41d2-ABC1234".to_string(),
+            crate::zoom::ScreenCalibration::Scale(1.02),
+        );
+        p.display_calibration.insert(
+            "default".to_string(),
+            crate::zoom::ScreenCalibration::Ppi(110.5),
+        );
         assert!(p.edit_connections && p.edit_direction, "editable unless they're turned off");
         p.edit_connections = false;
         p.edit_direction = false;
@@ -4118,5 +4146,17 @@ mod tests {
         h.get_by_role_and_label(egui::accesskit::Role::Tab, "Off").click();
         h.run_steps(4);
         assert_eq!(h.state().prefs.agent_notify, AgentNotify::Off);
+    }
+
+    #[test]
+    fn screen_size_ruler_shortens_when_pane_space_is_tight() {
+        // Normal display (e.g. 96..130 PPI): full 100 mm (10 cm) ruler fits.
+        assert_eq!(pick_ruler_mm(3.78, 524.0), 100);
+        // High-density scaled laptop (e.g. MacBook Pro "More Space", ~5.96 pt/mm in a 524 pt pane):
+        // 100 mm (596 pt) would cut off, so it steps down to 80 mm (8 cm = 477 pt).
+        assert_eq!(pick_ruler_mm(5.96, 524.0), 80);
+        // Even tighter spaces step down to whole-centimetre rulers that always fit.
+        assert_eq!(pick_ruler_mm(9.0, 524.0), 50);
+        assert_eq!(pick_ruler_mm(20.0, 524.0), 20);
     }
 }
