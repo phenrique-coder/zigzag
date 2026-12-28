@@ -3031,16 +3031,21 @@ impl Studio {
             let grab = ui.style().interaction.resize_grab_radius_side;
             ui.style_mut().interaction.resize_grab_radius_side =
                 crate::dock::grab_radius(&ctx, grab);
-            let right_edge_pad = if self.custom_titlebar && side == Place::Right && resizable {
-                crate::chrome::right_resize_margin(&ctx)
-            } else {
-                0
-            };
+            // (The window's edge to resize it by, beside the dock and not
+            // over its scroll bar. Its own panel: the dock keeps its width.)
+            if self.custom_titlebar && side == Place::Right && resizable {
+                let edge = crate::chrome::right_resize_margin(&ctx);
+                if edge > 0.0 {
+                    egui::Panel::right("right-dock-edge")
+                        .exact_size(edge)
+                        .resizable(false)
+                        .show_separator_line(false)
+                        .frame(egui::Frame::new().fill(pal.dock))
+                        .show(ui, |_| {});
+                }
+            }
             let shown = panel
-                .frame(egui::Frame::new().fill(pal.dock).inner_margin(egui::Margin {
-                    right: right_edge_pad,
-                    ..egui::Margin::ZERO
-                }))
+                .frame(egui::Frame::new().fill(pal.dock))
                 .show(ui, |ui| {
                     ui.style_mut().interaction.resize_grab_radius_side = grab;
                     // The dock is as wide as it's been made, and what's in it

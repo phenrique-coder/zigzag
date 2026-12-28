@@ -50,13 +50,13 @@ fn resize_zone_area_id(i: usize) -> egui::Id {
     egui::Id::unique(("zigzag-resize-zone", i))
 }
 
-/// Inner right padding reserved for the borderless right resize edge so a
+/// Room beside the right dock for the borderless right resize edge, so the
 /// dock's vertical scroll bar never sits under the 6 pt resize zone.
-pub(crate) fn right_resize_margin(ctx: &egui::Context) -> i8 {
+pub(crate) fn right_resize_margin(ctx: &egui::Context) -> f32 {
     let unframed = ctx.input(|i| {
         i.viewport().maximized.unwrap_or(false) || i.viewport().fullscreen.unwrap_or(false)
     });
-    if unframed { 0 } else { RESIZE_EDGE as i8 }
+    if unframed { 0.0 } else { RESIZE_EDGE }
 }
 
 /// True for the foreground layers drawn by [`window_chrome`] (caption buttons,
@@ -186,8 +186,14 @@ pub fn window_chrome(ui: &mut egui::Ui) {
             // Skip any horizontal span covered by an open modal dialog that
             // has been dragged up into the toolbar, so its heading and
             // controls stay clickable and draggable back down.
+            // (A modal that isn't drawn with `dialog`, like Send to Machine
+            // over Browse, is a window of its own size, with no backdrop.)
+            let window = ctx
+                .memory(|m| m.top_modal_layer().and_then(|l| m.area_rect(l.id)))
+                .filter(|r| !r.contains_rect(w.shrink(1.0)));
             let cuts: Vec<(f32, f32)> = crate::dialog::open_rects(&ctx)
                 .into_iter()
+                .chain(window)
                 .filter(|d| d.top() < strip_bottom && d.bottom() > strip_top)
                 .map(|d| (d.left(), d.right()))
                 .collect();
@@ -203,7 +209,8 @@ pub fn window_chrome(ui: &mut egui::Ui) {
                     .constrain(false)
                     .show(&ctx, |ui| {
                         let (_, resp) =
-                            ui.allocate_exact_size(drag_rect.size(), Sense::click_and_drag());
+                            // (Not `click_and_drag()`, which Tab stops at.)
+                            ui.allocate_exact_size(drag_rect.size(), Sense::CLICK | Sense::DRAG);
                         if resp.double_clicked() {
                             ctx.send_viewport_cmd(egui::ViewportCommand::Maximized(!maximized));
                         } else if resp.drag_started_by(egui::PointerButton::Primary) {
@@ -293,7 +300,8 @@ pub fn window_chrome(ui: &mut egui::Ui) {
                 .fixed_pos(r.min)
                 .constrain(false)
                 .show(&ctx, |ui| {
-                    let (_, resp) = ui.allocate_exact_size(r.size(), Sense::drag());
+                    // (Not `drag()`, which Tab stops at.)
+                    let (_, resp) = ui.allocate_exact_size(r.size(), Sense::DRAG);
                     let resp = resp.on_hover_cursor(cursor);
                     if resp.drag_started_by(egui::PointerButton::Primary) {
                         hand_press_to_os(&ctx, egui::ViewportCommand::BeginResize(dir));
@@ -473,7 +481,9 @@ impl Studio {
             Sense::click_and_drag(),
         );
         if cfg!(target_os = "macos") || self.custom_titlebar {
-            if ctx.input(|i| i.pointer.any_pressed()) {
+            // (Here only: a Mac's window moves from a button too, as its
+            // other toolbars do.)
+            if self.custom_titlebar && ctx.input(|i| i.pointer.any_pressed()) {
                 let bare = ctx.viewport(|v| v.hits.click.is_some_and(|w| w.id == bg.id));
                 ctx.data_mut(|d| d.insert_temp(bg.id, bare));
             }
@@ -483,7 +493,11 @@ impl Studio {
             } else if bg.drag_started_by(egui::PointerButton::Primary)
                 && ctx.data(|d| d.get_temp::<bool>(bg.id).unwrap_or(true))
             {
-                hand_press_to_os(&ctx, egui::ViewportCommand::StartDrag);
+                if self.custom_titlebar {
+                    hand_press_to_os(&ctx, egui::ViewportCommand::StartDrag);
+                } else {
+                    ctx.send_viewport_cmd(egui::ViewportCommand::StartDrag);
+                }
             }
         }
         let mut left_end = rect.left();
@@ -1964,6 +1978,80 @@ mod tests {
             cmds.contains(&ViewportCommand::BeginResize(ResizeDirection::East)),
             "Outer right edge failed to start East resize: {cmds:?}"
         );
+    }
+
+    /// The resize edge is beside the dock, which has as much room in it as
+    /// without it: as many stitch types in the Stitch panel's one row.
+    #[test]
+    fn the_right_dock_keeps_its_width_beside_the_resize_edge() {
+        let wide = |custom: bool| {
+            let mut h = custom_titlebar_harness(Vec2::new(1200.0, 800.0));
+            h.state_mut().custom_titlebar = custom;
+            h.run_steps(3);
+            h.get_by_label("Stitch panel").rect().width()
+        };
+        assert_eq!(wide(true), wide(false));
+    }
+
+    /// Tab goes round the controls, not the edges you can't see.
+    #[test]
+    fn tab_never_stops_at_a_resize_edge() {
+        let mut h = custom_titlebar_harness(Vec2::new(1200.0, 800.0));
+        let zones: Vec<egui::Id> = (0..RESIZE_ZONE_COUNT).map(resize_zone_area_id).collect();
+        let edges = |h: &Harness<'_, Studio>| -> Vec<(egui::Id, egui::Sense)> {
+            h.ctx.viewport(|v| {
+                zones
+                    .iter()
+                    .flat_map(|&id| v.this_pass.widgets.get_layer(egui::LayerId::new(egui::Order::Foreground, id)))
+                    .map(|w| (w.id, w.sense))
+                    .collect()
+            })
+        };
+        let all = edges(&h);
+        assert_eq!(all.iter().filter(|(_, s)| s.contains(Sense::DRAG)).count(), RESIZE_ZONE_COUNT, "{all:?}");
+        assert!(all.iter().all(|(_, s)| !s.is_focusable()), "{all:?}");
+        for _ in 0..60 {
+            h.key_press(egui::Key::Tab);
+            h.step();
+            let at = h.ctx.memory(|m| m.focused());
+            assert!(all.iter().all(|(id, _)| Some(*id) != at), "{at:?}");
+        }
+    }
+
+    /// A window that made itself modal without being one of `dialog`'s, as
+    /// Send to Machine does over Browse, comes back down from the top.
+    #[test]
+    fn a_modal_window_up_in_the_toolbar_can_be_dragged_back() {
+        let mut s = Studio::with_file(None, None);
+        s.custom_titlebar = true;
+        let id = egui::Id::unique("modal-window");
+        let mut h = Harness::builder().with_size(Vec2::new(1200.0, 800.0)).build_ui_state(
+            move |ui, s: &mut Studio| {
+                let ctx = ui.ctx().clone();
+                let _ = ctx.data_mut(|d| d.remove_temp::<Pos2>(press_taken_by_os_id()));
+                ctx.memory_mut(|m| m.set_modal_layer(egui::LayerId::new(egui::Order::Foreground, id)));
+                egui::Window::new("Pretend")
+                    .id(id)
+                    .order(egui::Order::Foreground)
+                    .default_pos(Pos2::new(500.0, 0.0))
+                    .default_width(240.0)
+                    .show(&ctx, |ui| ui.label("In it"));
+                let mut full = ui.new_child(egui::UiBuilder::new().max_rect(ctx.content_rect()));
+                s.frame(&mut full);
+            },
+            s,
+        );
+        h.run_steps(4);
+        let was = h.ctx.memory(|m| m.area_rect(id)).unwrap();
+        assert!(was.top() < 20.0, "{was:?}");
+        let seen = drag_from(&mut h, Pos2::new(was.center().x, was.top() + 12.0), Vec2::new(0.0, 200.0));
+        h.run_steps(2);
+        let now = h.ctx.memory(|m| m.area_rect(id)).unwrap();
+        assert!(!seen.contains(&ViewportCommand::StartDrag), "{seen:?}");
+        assert!(now.top() > was.top() + 150.0, "{was:?} then {now:?}");
+        // Beside it, the window still moves.
+        let seen = drag_from(&mut h, Pos2::new(400.0, 14.0), Vec2::new(30.0, 30.0));
+        assert!(seen.contains(&ViewportCommand::StartDrag), "{seen:?}");
     }
 
     #[test]

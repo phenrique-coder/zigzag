@@ -3,6 +3,9 @@
 ## 0.1.29 — unreleased
 
 - ZigZag is in Danish (Dansk).
+- On Linux, the window's title bar and ZigZag's toolbar are one bar, in the
+  colors of your theme, with the buttons to minimize, maximize and close at
+  its right. Set `ZIGZAG_TITLEBAR=system` to keep your desktop's own.
 - Contour rows can be **Rays**: they run out from the middle like a
   sunburst, and more join in further out to keep the spacing. Set a wide
   **Spacing** for separate rays, and drag **Center** to move where they
