@@ -908,8 +908,10 @@ mod linux {
                     };
                     let new_outputs = if spawn_xrandr {
                         Some(
+                            // (As the server knows them: asked for afresh, the
+                            // screens can stutter.)
                             Command::new("xrandr")
-                                .arg("--props")
+                                .args(["--current", "--props"])
                                 .stdin(Stdio::null())
                                 .stderr(Stdio::null())
                                 .output()
