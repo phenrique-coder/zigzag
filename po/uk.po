@@ -769,6 +769,10 @@ msgstr "П’яльця"
 msgid "Sewing Area"
 msgstr "Поле вишивання"
 
+#: src/studio/commands.rs src/studio/dock.rs
+msgid "Rotate Hoop"
+msgstr "Повернути п’яльця"
+
 #: src/studio/commands.rs
 msgid "Density Map"
 msgstr "Карта щільності"
@@ -8953,7 +8957,7 @@ msgstr "Клацніть на контурі об’єкта, щоб задат�
 msgid "Click on the object's outline where it should finish. Esc cancels."
 msgstr "Клацніть на контурі об’єкта, щоб задати точку завершення вишивання. Esc – скасувати."
 
-#: src/studio/dock.rs
+#: src/studio/dock.rs src/studio/settings.rs
 msgctxt "hoop"
 msgid "Custom"
 msgstr "Власні"
@@ -12402,6 +12406,10 @@ msgstr "Видалити п’яльця"
 #: src/studio/settings.rs
 msgid "New documents start in the chosen hoop."
 msgstr "Нові документи використовують вибрані п’яльця."
+
+#: src/studio/settings.rs
+msgid "Choose a hoop…"
+msgstr "Вибрати п’яльця…"
 
 #: src/studio/settings.rs
 msgid "New hoop width"

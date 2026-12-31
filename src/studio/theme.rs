@@ -1282,12 +1282,12 @@ pub fn check_of(ui: &mut egui::Ui, on: &mut bool, label: &str, mixed: bool) -> R
 
 /// Machine, Fabric and Hoop share a longer field for names and dimensions.
 /// Bound the label too, since a combo box's width is only its minimum.
+/// Leaves room at the right of the row for a trailing icon button (Hoop's Rotate).
+/// Call inside a child `ui.scope` so `set_max_width` only bounds the menu.
 pub fn document_menu(ui: &mut egui::Ui, id: impl egui::AsIdSalt) -> egui::ComboBox<'static> {
-    let width = ui.available_width().min(170.0);
-    // A compact row shares its UI with the label and already clips at the edge.
-    if !narrow(ui) {
-        ui.set_max_width(width);
-    }
+    let trail = 20.0 + ui.spacing().item_spacing.x;
+    let width = (ui.available_width() - trail).clamp(60.0, 170.0);
+    ui.set_max_width(width);
     egui::ComboBox::from_id_salt(id).width(width).truncate()
 }
 

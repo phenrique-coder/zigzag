@@ -761,6 +761,10 @@ msgstr "Rahmen"
 msgid "Sewing Area"
 msgstr "Stickbereich"
 
+#: src/studio/commands.rs src/studio/dock.rs
+msgid "Rotate Hoop"
+msgstr "Rahmen drehen"
+
 #: src/studio/commands.rs
 msgid "Density Map"
 msgstr "Dichtekarte"
@@ -8615,7 +8619,7 @@ msgstr "Klicke auf die Umrandung des Objekts, wo es mit dem Sticken beginnen sol
 msgid "Click on the object's outline where it should finish. Esc cancels."
 msgstr "Klicke auf die Umrandung des Objekts, wo es enden soll. Esc bricht ab."
 
-#: src/studio/dock.rs
+#: src/studio/dock.rs src/studio/settings.rs
 msgctxt "hoop"
 msgid "Custom"
 msgstr "Eigener"
@@ -11862,6 +11866,10 @@ msgstr "Rahmen entfernen"
 #: src/studio/settings.rs
 msgid "New documents start in the chosen hoop."
 msgstr "Neue Dokumente beginnen im gewählten Rahmen."
+
+#: src/studio/settings.rs
+msgid "Choose a hoop…"
+msgstr "Rahmen wählen…"
 
 #: src/studio/settings.rs
 msgid "New hoop width"

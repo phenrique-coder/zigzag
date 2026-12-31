@@ -761,6 +761,10 @@ msgstr "Ramme"
 msgid "Sewing Area"
 msgstr "Syområde"
 
+#: src/studio/commands.rs src/studio/dock.rs
+msgid "Rotate Hoop"
+msgstr "Roter ramme"
+
 #: src/studio/commands.rs
 msgid "Density Map"
 msgstr "Tæthedskort"
@@ -8615,7 +8619,7 @@ msgstr "Klik på objektets kontur, hvor det skal begynde at sys. Esc annullerer.
 msgid "Click on the object's outline where it should finish. Esc cancels."
 msgstr "Klik på objektets kontur, hvor det skal slutte. Esc annullerer."
 
-#: src/studio/dock.rs
+#: src/studio/dock.rs src/studio/settings.rs
 msgctxt "hoop"
 msgid "Custom"
 msgstr "Brugerdefineret"
@@ -11861,6 +11865,10 @@ msgstr "Fjern ramme"
 #: src/studio/settings.rs
 msgid "New documents start in the chosen hoop."
 msgstr "Nye dokumenter starter med den valgte ramme."
+
+#: src/studio/settings.rs
+msgid "Choose a hoop…"
+msgstr "Vælg en ramme …"
 
 #: src/studio/settings.rs
 msgid "New hoop width"

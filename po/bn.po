@@ -763,6 +763,10 @@ msgstr "হুপ"
 msgid "Sewing Area"
 msgstr "সেলাইয়ের জায়গা"
 
+#: src/studio/commands.rs src/studio/dock.rs
+msgid "Rotate Hoop"
+msgstr "হুপ ঘোরান"
+
 #: src/studio/commands.rs
 msgid "Density Map"
 msgstr "ডেনসিটি ম্যাপ"
@@ -8617,7 +8621,7 @@ msgstr "যেখানে সেলাই শুরু হবে, অবজে�
 msgid "Click on the object's outline where it should finish. Esc cancels."
 msgstr "যেখানে সেলাই শেষ হবে, অবজেক্টের আউটলাইনের সেখানে ক্লিক করুন। বাতিল করতে Esc।"
 
-#: src/studio/dock.rs
+#: src/studio/dock.rs src/studio/settings.rs
 msgctxt "hoop"
 msgid "Custom"
 msgstr "কাস্টম"
@@ -11864,6 +11868,10 @@ msgstr "হুপ বাদ দিন"
 #: src/studio/settings.rs
 msgid "New documents start in the chosen hoop."
 msgstr "নতুন ডকুমেন্ট বাছাই করা হুপে শুরু হয়।"
+
+#: src/studio/settings.rs
+msgid "Choose a hoop…"
+msgstr "হুপ বাছুন…"
 
 #: src/studio/settings.rs
 msgid "New hoop width"

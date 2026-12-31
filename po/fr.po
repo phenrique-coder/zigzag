@@ -763,6 +763,10 @@ msgstr "Cadre"
 msgid "Sewing Area"
 msgstr "Zone de broderie"
 
+#: src/studio/commands.rs src/studio/dock.rs
+msgid "Rotate Hoop"
+msgstr "Pivoter le cadre"
+
 #: src/studio/commands.rs
 msgid "Density Map"
 msgstr "Carte de densité"
@@ -8617,7 +8621,7 @@ msgstr "Cliquez sur le contour de l’objet là où il doit commencer à se brod
 msgid "Click on the object's outline where it should finish. Esc cancels."
 msgstr "Cliquez sur le contour de l’objet là où il doit se terminer. Échap pour annuler."
 
-#: src/studio/dock.rs
+#: src/studio/dock.rs src/studio/settings.rs
 msgctxt "hoop"
 msgid "Custom"
 msgstr "Personnalisé"
@@ -11864,6 +11868,10 @@ msgstr "Retirer le cadre"
 #: src/studio/settings.rs
 msgid "New documents start in the chosen hoop."
 msgstr "Les nouveaux documents commencent dans le cadre choisi."
+
+#: src/studio/settings.rs
+msgid "Choose a hoop…"
+msgstr "Choisir un cadre…"
 
 #: src/studio/settings.rs
 msgid "New hoop width"

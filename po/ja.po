@@ -763,6 +763,10 @@ msgstr "刺しゅう枠"
 msgid "Sewing Area"
 msgstr "縫製範囲"
 
+#: src/studio/commands.rs src/studio/dock.rs
+msgid "Rotate Hoop"
+msgstr "枠を回転"
+
 #: src/studio/commands.rs
 msgid "Density Map"
 msgstr "密度マップ"
@@ -8526,7 +8530,7 @@ msgstr "オブジェクトの輪郭上で縫い始めの位置をクリックし
 msgid "Click on the object's outline where it should finish. Esc cancels."
 msgstr "オブジェクトの輪郭上で縫い終わりの位置をクリックしてください。Esc でキャンセル。"
 
-#: src/studio/dock.rs
+#: src/studio/dock.rs src/studio/settings.rs
 msgctxt "hoop"
 msgid "Custom"
 msgstr "カスタム"
@@ -11728,6 +11732,10 @@ msgstr "枠を削除"
 #: src/studio/settings.rs
 msgid "New documents start in the chosen hoop."
 msgstr "新しい書類は選択した枠で始まります。"
+
+#: src/studio/settings.rs
+msgid "Choose a hoop…"
+msgstr "枠を選ぶ…"
 
 #: src/studio/settings.rs
 msgid "New hoop width"

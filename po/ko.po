@@ -763,6 +763,10 @@ msgstr "자수틀"
 msgid "Sewing Area"
 msgstr "자수 영역"
 
+#: src/studio/commands.rs src/studio/dock.rs
+msgid "Rotate Hoop"
+msgstr "자수틀 회전"
+
 #: src/studio/commands.rs
 msgid "Density Map"
 msgstr "밀도 맵"
@@ -8526,7 +8530,7 @@ msgstr "오브젝트의 윤곽선에서 수놓기를 시작할 위치를 클릭�
 msgid "Click on the object's outline where it should finish. Esc cancels."
 msgstr "오브젝트의 윤곽선에서 끝날 위치를 클릭하십시오. Esc로 취소합니다."
 
-#: src/studio/dock.rs
+#: src/studio/dock.rs src/studio/settings.rs
 msgctxt "hoop"
 msgid "Custom"
 msgstr "사용자 지정"
@@ -11728,6 +11732,10 @@ msgstr "자수틀 제거"
 #: src/studio/settings.rs
 msgid "New documents start in the chosen hoop."
 msgstr "새 문서는 선택한 자수틀로 시작합니다."
+
+#: src/studio/settings.rs
+msgid "Choose a hoop…"
+msgstr "자수틀 선택…"
 
 #: src/studio/settings.rs
 msgid "New hoop width"

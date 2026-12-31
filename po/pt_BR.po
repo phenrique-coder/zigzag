@@ -763,6 +763,10 @@ msgstr "Bastidor"
 msgid "Sewing Area"
 msgstr "Área de bordado"
 
+#: src/studio/commands.rs src/studio/dock.rs
+msgid "Rotate Hoop"
+msgstr "Girar bastidor"
+
 #: src/studio/commands.rs
 msgid "Density Map"
 msgstr "Mapa de densidade"
@@ -8617,7 +8621,7 @@ msgstr "Clique no contorno do objeto onde ele deve começar a ser bordado. Esc c
 msgid "Click on the object's outline where it should finish. Esc cancels."
 msgstr "Clique no contorno do objeto onde ele deve terminar. Esc cancela."
 
-#: src/studio/dock.rs
+#: src/studio/dock.rs src/studio/settings.rs
 msgctxt "hoop"
 msgid "Custom"
 msgstr "Personalizado"
@@ -11864,6 +11868,10 @@ msgstr "Remover bastidor"
 #: src/studio/settings.rs
 msgid "New documents start in the chosen hoop."
 msgstr "Novos documentos começam no bastidor escolhido."
+
+#: src/studio/settings.rs
+msgid "Choose a hoop…"
+msgstr "Escolher bastidor…"
 
 #: src/studio/settings.rs
 msgid "New hoop width"

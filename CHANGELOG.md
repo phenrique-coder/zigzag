@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Rotate Hoop** beside the **Hoop** menu in the **Document** panel (and
+  **View › Rotate Hoop**) turns a non-square hoop a quarter turn, keeping its
+  shape and maker preset.
+- In **Settings › Machines**, editing a machine's **Hoops** lets you pick
+  standard hoops and other makers' hoops from a list alongside custom sizes.
 - **Add Shape Around**, **Add Appliqué Around**, **Use as Shape Around** and
   the **Background** treat a ripple between two lines as one solid object:
   they go around the whole rippled area instead of around each line.

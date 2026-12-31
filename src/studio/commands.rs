@@ -209,6 +209,8 @@ pub enum Action {
     /// Draw the hoop, or the fabric alone (View › Hoop).
     ToggleHoop,
     ToggleSewingArea,
+    /// Swap the document hoop's width and height (View › Rotate Hoop).
+    RotateHoop,
     /// Draw the stitches as realistic thread, or plainly (View ›
     /// Realistic Thread; on the GPU only).
     ToggleRealisticThread,
@@ -695,6 +697,7 @@ pub fn menus() -> Vec<(&'static str, Vec<Entry>)> {
                 Item(Action::ToggleJumps, "Jump Stitches", None),
                 Item(Action::ToggleHoop, "Hoop", None),
                 Item(Action::ToggleSewingArea, "Sewing Area", None),
+                Item(Action::RotateHoop, "Rotate Hoop", None),
                 Item(Action::ToggleDensity, "Density Map", None),
                 Item(Action::ToggleOrder, "Sewing Order", None),
                 Sep,
@@ -1135,6 +1138,7 @@ impl Studio {
             Action::ToggleRealisticThread => self.realistic_thread_possible(),
             // (Both are the hoop's: with it hidden there's nothing to show.)
             Action::ToggleSewingArea | Action::ZoomHoop => self.prefs.show_hoop,
+            Action::RotateHoop => self.can_rotate_hoop(),
             Action::Lock | Action::Hide => has_objects,
             Action::UnlockAll => ms.has_locked,
             Action::ShowAll => ms.has_hidden,
@@ -1262,6 +1266,7 @@ impl Studio {
             Action::ToggleRealisticThread => self.realistic_thread_possible(),
             // (Both are the hoop's: with it hidden there's nothing to show.)
             Action::ToggleSewingArea | Action::ZoomHoop => self.prefs.show_hoop,
+            Action::RotateHoop => self.can_rotate_hoop(),
             Action::Lock | Action::Hide => has_objects,
             Action::UnlockAll => {
                 self.ed.doc.shapes.iter().any(|s| s.params.locked())
@@ -1818,6 +1823,7 @@ impl Studio {
                     self.prefs.save();
                 }
             }
+            Action::RotateHoop => self.rotate_hoop(),
             Action::ToggleRealisticThread => {
                 if self.realistic_thread_possible() {
                     self.prefs.realistic_thread = !self.prefs.realistic_thread;
@@ -2593,9 +2599,9 @@ mod tests {
         for (a, label, _) in all_actions() {
             assert!(seen.insert(*a), "{label} is in the menus twice");
         }
-        // One way to turn things in the menus: the dialog.
+        // One way to turn objects in the menus: the dialog (plus View › Rotate Hoop).
         let turns: Vec<_> = all_actions().iter().filter(|(_, l, _)| l.starts_with("Rotate")).map(|(_, l, _)| *l).collect();
-        assert_eq!(turns, ["Rotate…"]);
+        assert_eq!(turns, ["Rotate…", "Rotate Hoop"]);
     }
 
     #[test]

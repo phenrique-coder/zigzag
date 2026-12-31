@@ -8958,25 +8958,27 @@ impl Studio {
                 self.machine_rows(fm);
                 // (`FABRICS`' names and notes are the library's: translated here.)
                 fm.row(tr("Fabric"), |ui, lid| {
-                    theme::document_menu(ui, "fabric")
-                        .selected_text(theme::value_text(ui, if theme::snug(ui) {
-                            before_note(tr(fabric.name))
-                        } else {
-                            tr(fabric.name)
-                        }))
-                        .show_value(ui, |ui| {
-                            for f in FABRICS {
-                                ui.selectable_value(
-                                    &mut self.ed.doc.settings.fabric,
-                                    f.id.to_string(),
-                                    tr(f.name),
-                                )
-                                .on_hover_text(tr(f.about));
-                            }
-                        })
-                        .response
-                        .labelled_by(lid)
-                        .on_hover_text(tr(fabric.about));
+                    ui.scope(|ui| {
+                        theme::document_menu(ui, "fabric")
+                            .selected_text(theme::value_text(ui, if theme::snug(ui) {
+                                before_note(tr(fabric.name))
+                            } else {
+                                tr(fabric.name)
+                            }))
+                            .show_value(ui, |ui| {
+                                for f in FABRICS {
+                                    ui.selectable_value(
+                                        &mut self.ed.doc.settings.fabric,
+                                        f.id.to_string(),
+                                        tr(f.name),
+                                    )
+                                    .on_hover_text(tr(f.about));
+                                }
+                            })
+                            .response
+                            .labelled_by(lid)
+                            .on_hover_text(tr(fabric.about));
+                    });
                 });
                 // The hoops to choose from: the machine's, then the standard
                 // ones. Any other size is a custom hoop.
@@ -8986,53 +8988,70 @@ impl Studio {
                     .flatten();
                 let custom = self.hoop_custom || listed_label.is_none();
                 fm.row(tr("Hoop"), |ui, lid| {
-                    theme::document_menu(ui, "hoop")
-                        .selected_text(theme::value_text(ui, match listed_label.as_deref() {
-                            Some(name) if theme::snug(ui) => before_note(name),
-                            Some(name) => name,
-                            None => trc("hoop", "Custom"),
-                        }))
-                        .height(520.0)
-                        .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
-                        .show_value(ui, |ui| {
-                            let hoops = self.hoop_menu();
-                            let preset = self.ed.doc.settings.hoop_preset.clone();
-                            let listed = hoops
-                                .iter()
-                                .position(|x| x.0.shape == here.shape && zigzag::machine::profile::same_hoop(x.0.size(), here.size()));
-                            for (k, (hoop, name, rule)) in hoops.iter().enumerate() {
-                                if *rule {
-                                    ui.separator();
+                    ui.scope(|ui| {
+                        theme::document_menu(ui, "hoop")
+                            .selected_text(theme::value_text(ui, match listed_label.as_deref() {
+                                Some(name) if theme::snug(ui) => before_note(name),
+                                Some(name) => name,
+                                None => trc("hoop", "Custom"),
+                            }))
+                            .height(520.0)
+                            .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
+                            .show_value(ui, |ui| {
+                                let hoops = self.hoop_menu();
+                                let preset = self.ed.doc.settings.hoop_preset.clone();
+                                let listed = hoops
+                                    .iter()
+                                    .position(|x| x.0.shape == here.shape && zigzag::machine::profile::same_hoop(x.0.size(), here.size()))
+                                    .or_else(|| {
+                                        hoops.iter().position(|x| {
+                                            x.0.shape == here.shape
+                                                && zigzag::machine::profile::same_hoop_turned(x.0.size(), here.size())
+                                        })
+                                    });
+                                for (k, (hoop, name, rule)) in hoops.iter().enumerate() {
+                                    if *rule {
+                                        ui.separator();
+                                    }
+                                    let on = !custom && preset.is_none() && listed == Some(k);
+                                    if ui.selectable_label(on, name).clicked() {
+                                        self.ed.doc.settings.set_hoop(*hoop, None);
+                                        self.hoop_custom = false;
+                                        ui.close();
+                                    }
                                 }
-                                let on = !custom && preset.is_none() && listed == Some(k);
-                                if ui.selectable_label(on, name).clicked() {
-                                    self.ed.doc.settings.set_hoop(*hoop, None);
+                                ui.separator();
+                                if let Some((id, hoop)) = self.accessory_hoop_menu(ui, custom) {
+                                    self.ed.doc.settings.set_hoop(hoop, Some(id));
                                     self.hoop_custom = false;
+                                }
+                                ui.separator();
+                                if ui
+                                    .selectable_label(custom, trc("hoop", "Custom"))
+                                    .on_hover_text(tr(
+                                        "Any other frame: type its sewing field's width and height",
+                                    ))
+                                    .clicked()
+                                {
+                                    // (A plain rectangle, as its size is all
+                                    // that's typed.)
+                                    self.hoop_custom = true;
+                                    self.ed.doc.settings.set_hoop(zigzag::hoop::Hoop::rect(here.w, here.h), None);
                                     ui.close();
                                 }
-                            }
-                            ui.separator();
-                            if let Some((id, hoop)) = self.accessory_hoop_menu(ui, custom) {
-                                self.ed.doc.settings.set_hoop(hoop, Some(id));
-                                self.hoop_custom = false;
-                            }
-                            ui.separator();
-                            if ui
-                                .selectable_label(custom, trc("hoop", "Custom"))
-                                .on_hover_text(tr(
-                                    "Any other frame: type its sewing field's width and height",
-                                ))
-                                .clicked()
-                            {
-                                // (A plain rectangle, as its size is all
-                                // that's typed.)
-                                self.hoop_custom = true;
-                                self.ed.doc.settings.set_hoop(zigzag::hoop::Hoop::rect(here.w, here.h), None);
-                                ui.close();
-                            }
+                            })
+                            .response
+                            .labelled_by(lid);
+                    });
+                    if ui
+                        .add_enabled_ui(self.can_rotate_hoop(), |ui| {
+                            icon_button(ui, Icon::RotateRight, tr("Rotate Hoop"), false, 20.0)
                         })
-                        .response
-                        .labelled_by(lid);
+                        .inner
+                        .clicked()
+                    {
+                        self.rotate_hoop();
+                    }
                 });
                 if custom {
                     // The sewing field of any other frame, width by height.

@@ -763,6 +763,10 @@ msgstr "绣框"
 msgid "Sewing Area"
 msgstr "刺绣区域"
 
+#: src/studio/commands.rs src/studio/dock.rs
+msgid "Rotate Hoop"
+msgstr "旋转绣框"
+
 #: src/studio/commands.rs
 msgid "Density Map"
 msgstr "密度图"
@@ -8526,7 +8530,7 @@ msgstr "点按对象轮廓上开始刺绣的位置。按 Esc 取消。"
 msgid "Click on the object's outline where it should finish. Esc cancels."
 msgstr "点按对象轮廓上结束的位置。按 Esc 取消。"
 
-#: src/studio/dock.rs
+#: src/studio/dock.rs src/studio/settings.rs
 msgctxt "hoop"
 msgid "Custom"
 msgstr "自定"
@@ -11728,6 +11732,10 @@ msgstr "移除绣框"
 #: src/studio/settings.rs
 msgid "New documents start in the chosen hoop."
 msgstr "新文稿使用所选的绣框。"
+
+#: src/studio/settings.rs
+msgid "Choose a hoop…"
+msgstr "选择绣框…"
 
 #: src/studio/settings.rs
 msgid "New hoop width"

@@ -763,6 +763,10 @@ msgstr "Kasnak"
 msgid "Sewing Area"
 msgstr "Dikiş alanı"
 
+#: src/studio/commands.rs src/studio/dock.rs
+msgid "Rotate Hoop"
+msgstr "Kasnağı Döndür"
+
 #: src/studio/commands.rs
 msgid "Density Map"
 msgstr "Yoğunluk Haritası"
@@ -8617,7 +8621,7 @@ msgstr "Nesnenin dikişe başlaması gereken yerde anahattını tıklayın. Esc 
 msgid "Click on the object's outline where it should finish. Esc cancels."
 msgstr "Nesnenin bitmesi gereken yerde anahattını tıklayın. Esc iptal eder."
 
-#: src/studio/dock.rs
+#: src/studio/dock.rs src/studio/settings.rs
 msgctxt "hoop"
 msgid "Custom"
 msgstr "Özel"
@@ -11864,6 +11868,10 @@ msgstr "Kasnağı Kaldır"
 #: src/studio/settings.rs
 msgid "New documents start in the chosen hoop."
 msgstr "Yeni belgeler seçilen kasnakla başlar."
+
+#: src/studio/settings.rs
+msgid "Choose a hoop…"
+msgstr "Kasnak seç…"
 
 #: src/studio/settings.rs
 msgid "New hoop width"
