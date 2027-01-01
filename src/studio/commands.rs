@@ -209,7 +209,8 @@ pub enum Action {
     /// Draw the hoop, or the fabric alone (View › Hoop).
     ToggleHoop,
     ToggleSewingArea,
-    /// Swap the document hoop's width and height (View › Rotate Hoop).
+    /// Swap the document hoop's width and height (beside Hoop in the
+    /// Document panel).
     RotateHoop,
     /// Draw the stitches as realistic thread, or plainly (View ›
     /// Realistic Thread; on the GPU only).
@@ -697,7 +698,6 @@ pub fn menus() -> Vec<(&'static str, Vec<Entry>)> {
                 Item(Action::ToggleJumps, "Jump Stitches", None),
                 Item(Action::ToggleHoop, "Hoop", None),
                 Item(Action::ToggleSewingArea, "Sewing Area", None),
-                Item(Action::RotateHoop, "Rotate Hoop", None),
                 Item(Action::ToggleDensity, "Density Map", None),
                 Item(Action::ToggleOrder, "Sewing Order", None),
                 Sep,
@@ -857,12 +857,14 @@ fn walk(entries: &[Entry], out: &mut Vec<(Action, &'static str, Option<Sc>)>) {
 }
 
 /// Commands with a button and no row in the menus: the quarter turns, in the
-/// Transform panel and the Rotate window, and the stitch-out bar's. Each has
+/// Transform panel and the Rotate window, the hoop's, beside it in the
+/// Document panel, and the stitch-out bar's. Each has
 /// its key, if any, as the menus' do, and can be given another, listed with
 /// the menu named here (see `shortcuts::bindings`).
-pub const PANEL_ACTIONS: [(Action, &str, &str, Option<Sc>); 5] = [
+pub const PANEL_ACTIONS: [(Action, &str, &str, Option<Sc>); 6] = [
     (Action::RotateLeft, "Rotate Left 90°", "Object", None),
     (Action::RotateRight, "Rotate Right 90°", "Object", None),
+    (Action::RotateHoop, "Rotate Hoop", "View", None),
     (Action::PlayPause, "Play Stitch-Out", "View", plain(Key::Space)),
     (Action::PrevStop, "Previous Stop", "View", plain(Key::Comma)),
     (Action::NextStop, "Next Stop", "View", plain(Key::Period)),
@@ -2599,9 +2601,9 @@ mod tests {
         for (a, label, _) in all_actions() {
             assert!(seen.insert(*a), "{label} is in the menus twice");
         }
-        // One way to turn objects in the menus: the dialog (plus View › Rotate Hoop).
+        // One way to turn things in the menus: the dialog.
         let turns: Vec<_> = all_actions().iter().filter(|(_, l, _)| l.starts_with("Rotate")).map(|(_, l, _)| *l).collect();
-        assert_eq!(turns, ["Rotate…", "Rotate Hoop"]);
+        assert_eq!(turns, ["Rotate…"]);
     }
 
     #[test]

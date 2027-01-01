@@ -763,10 +763,6 @@ msgstr "हूप"
 msgid "Sewing Area"
 msgstr "सिलाई एरिया"
 
-#: src/studio/commands.rs src/studio/dock.rs
-msgid "Rotate Hoop"
-msgstr "हूप घुमाएँ"
-
 #: src/studio/commands.rs
 msgid "Density Map"
 msgstr "डेंसिटी मैप"
@@ -782,6 +778,10 @@ msgstr "कनेक्शन एडिट करें"
 #: src/studio/commands.rs
 msgid "Contextual Task Bar"
 msgstr "कॉन्टेक्स्ट टास्क बार"
+
+#: src/studio/commands.rs src/studio/dock.rs
+msgid "Rotate Hoop"
+msgstr "हूप घुमाएँ"
 
 #: src/studio/commands.rs
 msgid "Play Stitch-Out"

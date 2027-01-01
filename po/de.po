@@ -761,10 +761,6 @@ msgstr "Rahmen"
 msgid "Sewing Area"
 msgstr "Stickbereich"
 
-#: src/studio/commands.rs src/studio/dock.rs
-msgid "Rotate Hoop"
-msgstr "Rahmen drehen"
-
 #: src/studio/commands.rs
 msgid "Density Map"
 msgstr "Dichtekarte"
@@ -780,6 +776,10 @@ msgstr "Verbindungen bearbeitbar"
 #: src/studio/commands.rs
 msgid "Contextual Task Bar"
 msgstr "Taskleiste"
+
+#: src/studio/commands.rs src/studio/dock.rs
+msgid "Rotate Hoop"
+msgstr "Rahmen drehen"
 
 #: src/studio/commands.rs
 msgid "Play Stitch-Out"

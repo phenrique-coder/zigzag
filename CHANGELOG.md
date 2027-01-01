@@ -2,9 +2,9 @@
 
 ## Unreleased
 
-- **Rotate Hoop** beside the **Hoop** menu in the **Document** panel (and
-  **View › Rotate Hoop**) turns a non-square hoop a quarter turn, keeping its
-  shape and maker preset.
+- **Rotate Hoop** beside the **Hoop** menu in the **Document** panel turns a
+  non-square hoop a quarter turn, keeping its shape and maker preset. Sent to
+  a Necchi Logica NCH05AX, the design is turned to suit the machine's hoop.
 - In **Settings › Machines**, editing a machine's **Hoops** lets you pick
   standard hoops and other makers' hoops from a list alongside custom sizes.
 - You can choose the optional 100 × 40 mm RE10b hoop on the Janome Memory Craft

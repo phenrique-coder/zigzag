@@ -760,10 +760,6 @@ msgstr ""
 msgid "Sewing Area"
 msgstr ""
 
-#: src/studio/commands.rs src/studio/dock.rs
-msgid "Rotate Hoop"
-msgstr ""
-
 #: src/studio/commands.rs
 msgid "Density Map"
 msgstr ""
@@ -778,6 +774,10 @@ msgstr ""
 
 #: src/studio/commands.rs
 msgid "Contextual Task Bar"
+msgstr ""
+
+#: src/studio/commands.rs src/studio/dock.rs
+msgid "Rotate Hoop"
 msgstr ""
 
 #: src/studio/commands.rs

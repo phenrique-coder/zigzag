@@ -769,10 +769,6 @@ msgstr "П’яльця"
 msgid "Sewing Area"
 msgstr "Поле вишивання"
 
-#: src/studio/commands.rs src/studio/dock.rs
-msgid "Rotate Hoop"
-msgstr "Повернути п’яльця"
-
 #: src/studio/commands.rs
 msgid "Density Map"
 msgstr "Карта щільності"
@@ -788,6 +784,10 @@ msgstr "Редагування з’єднань"
 #: src/studio/commands.rs
 msgid "Contextual Task Bar"
 msgstr "Контекстна панель"
+
+#: src/studio/commands.rs src/studio/dock.rs
+msgid "Rotate Hoop"
+msgstr "Повернути п’яльця"
 
 #: src/studio/commands.rs
 msgid "Play Stitch-Out"

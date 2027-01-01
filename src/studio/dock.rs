@@ -8982,10 +8982,15 @@ impl Studio {
                     .flatten();
                 let custom = self.hoop_custom || listed_label.is_none();
                 fm.row(tr("Hoop"), |ui, lid| {
+                    if theme::narrow(ui) {
+                        // (No room to spare between the size and its button.)
+                        ui.spacing_mut().item_spacing.x = 0.0;
+                        ui.spacing_mut().icon_spacing = 0.0;
+                    }
                     ui.scope(|ui| {
                         theme::document_menu(ui, "hoop")
                             .selected_text(theme::value_text(ui, match listed_label.as_deref() {
-                                Some(name) if theme::snug(ui) => before_note(name),
+                                Some(name) if theme::snug(ui) => theme::size_that_fits(ui, before_note(name)),
                                 Some(name) => name,
                                 None => trc("hoop", "Custom"),
                             }))
@@ -9039,7 +9044,7 @@ impl Studio {
                     });
                     if ui
                         .add_enabled_ui(self.can_rotate_hoop(), |ui| {
-                            icon_button(ui, Icon::RotateRight, tr("Rotate Hoop"), false, 20.0)
+                            icon_button(ui, Icon::RotateRight, tr("Rotate Hoop"), false, theme::ROW_BUTTON)
                         })
                         .inner
                         .clicked()

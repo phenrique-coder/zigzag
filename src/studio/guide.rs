@@ -60,7 +60,7 @@ fn panel_holds(p: PanelId) -> &'static str {
             "Each of the design's threads once, with how many objects use it. Click a row to select everything in that thread (in place of what was selected); click its swatch to change that thread everywhere. Not for giving one object a thread: that's the Thread Color swatch under the tools (see the color topic)."
         }
         PanelId::Document => {
-            "What the design is for: its machine, [[Fabric]], [[Hoop]] (and Rotate Hoop beside it, or **View › Rotate Hoop**), [[Size]] and the color it's previewed on ([[Preview on]])."
+            "What the design is for: its machine, [[Fabric]], [[Hoop]] (and Rotate Hoop beside it), [[Size]] and the color it's previewed on ([[Preview on]])."
         }
         PanelId::Agent => {
             "The agent in the app: its conversation and the prompt. It floats over the canvas's lower left."

@@ -763,10 +763,6 @@ msgstr "刺しゅう枠"
 msgid "Sewing Area"
 msgstr "縫製範囲"
 
-#: src/studio/commands.rs src/studio/dock.rs
-msgid "Rotate Hoop"
-msgstr "枠を回転"
-
 #: src/studio/commands.rs
 msgid "Density Map"
 msgstr "密度マップ"
@@ -782,6 +778,10 @@ msgstr "接続を編集可能"
 #: src/studio/commands.rs
 msgid "Contextual Task Bar"
 msgstr "コンテキストタスクバー"
+
+#: src/studio/commands.rs src/studio/dock.rs
+msgid "Rotate Hoop"
+msgstr "枠を回転"
 
 #: src/studio/commands.rs
 msgid "Play Stitch-Out"

@@ -1454,7 +1454,7 @@ mod tests {
         h.run_steps(4);
         assert_eq!(h.state().hoop_dims(), (60.0, 20.0));
 
-        // View › Rotate Hoop turns it back to 20 × 60 mm.
+        // The command turns it back to 20 × 60 mm.
         h.state_mut().run_action(Action::RotateHoop);
         h.run_steps(4);
         assert_eq!(h.state().hoop_dims(), (20.0, 60.0));

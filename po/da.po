@@ -761,10 +761,6 @@ msgstr "Ramme"
 msgid "Sewing Area"
 msgstr "Syområde"
 
-#: src/studio/commands.rs src/studio/dock.rs
-msgid "Rotate Hoop"
-msgstr "Roter ramme"
-
 #: src/studio/commands.rs
 msgid "Density Map"
 msgstr "Tæthedskort"
@@ -780,6 +776,10 @@ msgstr "Redigerbare forbindelser"
 #: src/studio/commands.rs
 msgid "Contextual Task Bar"
 msgstr "Kontekstlinje"
+
+#: src/studio/commands.rs src/studio/dock.rs
+msgid "Rotate Hoop"
+msgstr "Roter ramme"
 
 #: src/studio/commands.rs
 msgid "Play Stitch-Out"

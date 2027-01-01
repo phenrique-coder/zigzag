@@ -763,10 +763,6 @@ msgstr "Telaio"
 msgid "Sewing Area"
 msgstr "Area di ricamo"
 
-#: src/studio/commands.rs src/studio/dock.rs
-msgid "Rotate Hoop"
-msgstr "Ruota telaio"
-
 #: src/studio/commands.rs
 msgid "Density Map"
 msgstr "Mappa densità"
@@ -782,6 +778,10 @@ msgstr "Connessioni modificabili"
 #: src/studio/commands.rs
 msgid "Contextual Task Bar"
 msgstr "Barra attività contestuale"
+
+#: src/studio/commands.rs src/studio/dock.rs
+msgid "Rotate Hoop"
+msgstr "Ruota telaio"
 
 #: src/studio/commands.rs
 msgid "Play Stitch-Out"

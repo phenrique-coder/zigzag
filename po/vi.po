@@ -763,10 +763,6 @@ msgstr "Khung"
 msgid "Sewing Area"
 msgstr "Vùng thêu"
 
-#: src/studio/commands.rs src/studio/dock.rs
-msgid "Rotate Hoop"
-msgstr "Xoay khung"
-
 #: src/studio/commands.rs
 msgid "Density Map"
 msgstr "Bản đồ mật độ"
@@ -782,6 +778,10 @@ msgstr "Cho sửa đường nối"
 #: src/studio/commands.rs
 msgid "Contextual Task Bar"
 msgstr "Thanh tác vụ theo ngữ cảnh"
+
+#: src/studio/commands.rs src/studio/dock.rs
+msgid "Rotate Hoop"
+msgstr "Xoay khung"
 
 #: src/studio/commands.rs
 msgid "Play Stitch-Out"

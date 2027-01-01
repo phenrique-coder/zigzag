@@ -763,10 +763,6 @@ msgstr "Bastidor"
 msgid "Sewing Area"
 msgstr "Área de bordado"
 
-#: src/studio/commands.rs src/studio/dock.rs
-msgid "Rotate Hoop"
-msgstr "Rotar bastidor"
-
 #: src/studio/commands.rs
 msgid "Density Map"
 msgstr "Mapa de densidad"
@@ -782,6 +778,10 @@ msgstr "Conexiones editables"
 #: src/studio/commands.rs
 msgid "Contextual Task Bar"
 msgstr "Barra de tareas contextual"
+
+#: src/studio/commands.rs src/studio/dock.rs
+msgid "Rotate Hoop"
+msgstr "Rotar bastidor"
 
 #: src/studio/commands.rs
 msgid "Play Stitch-Out"

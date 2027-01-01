@@ -763,10 +763,6 @@ msgstr "绣框"
 msgid "Sewing Area"
 msgstr "刺绣区域"
 
-#: src/studio/commands.rs src/studio/dock.rs
-msgid "Rotate Hoop"
-msgstr "旋转绣框"
-
 #: src/studio/commands.rs
 msgid "Density Map"
 msgstr "密度图"
@@ -782,6 +778,10 @@ msgstr "可编辑连接"
 #: src/studio/commands.rs
 msgid "Contextual Task Bar"
 msgstr "上下文任务栏"
+
+#: src/studio/commands.rs src/studio/dock.rs
+msgid "Rotate Hoop"
+msgstr "旋转绣框"
 
 #: src/studio/commands.rs
 msgid "Play Stitch-Out"

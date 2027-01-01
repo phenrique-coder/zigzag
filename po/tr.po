@@ -763,10 +763,6 @@ msgstr "Kasnak"
 msgid "Sewing Area"
 msgstr "Dikiş alanı"
 
-#: src/studio/commands.rs src/studio/dock.rs
-msgid "Rotate Hoop"
-msgstr "Kasnağı Döndür"
-
 #: src/studio/commands.rs
 msgid "Density Map"
 msgstr "Yoğunluk Haritası"
@@ -782,6 +778,10 @@ msgstr "Düzenlenebilir bağlantılar"
 #: src/studio/commands.rs
 msgid "Contextual Task Bar"
 msgstr "Bağlamsal Görev Çubuğu"
+
+#: src/studio/commands.rs src/studio/dock.rs
+msgid "Rotate Hoop"
+msgstr "Kasnağı Döndür"
 
 #: src/studio/commands.rs
 msgid "Play Stitch-Out"

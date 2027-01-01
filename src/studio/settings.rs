@@ -4237,17 +4237,23 @@ mod tests {
         let id = h.state().settings_ui.machine.clone().unwrap();
         assert!(h.state().ws.machines.is_mine(&id));
 
+        // (A longer list of sizes puts Add behind the dialog's bottom bar.)
+        let open_list = |h: &mut egui_kittest::Harness<'_, Studio>| {
+            h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Add").scroll_to_me();
+            h.run_steps(10);
+            h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Add").click();
+            h.run_steps(3);
+        };
+
         // Pick a standard hoop (130 × 180 mm) from the Add list.
-        h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Add").click();
-        h.run_steps(3);
+        open_list(&mut h);
         h.get_by_label("130 × 180 mm").click();
         h.run_steps(4);
         let p = h.state().ws.machines.find(&id).unwrap();
         assert!(p.hoops.iter().any(|&x| profile::same_hoop(x, (130.0, 180.0))));
 
         // Pick a shaped accessory hoop (Mighty Hoop 5.5″, 115 × 115 r17).
-        h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Add").click();
-        h.run_steps(3);
+        open_list(&mut h);
         h.get_by_label("Mighty Hoop").click();
         h.run_steps(3);
         h.get_by_label("115 × 115 mm · 5.5″").scroll_to_me();
@@ -4260,8 +4266,7 @@ mod tests {
             .contains(&Hoop::new(115.0, 115.0, HoopShape::Rounded { radius: 17.0 })));
 
         // Pick a rectangular accessory hoop (SewTalent SE0404, 80 × 80).
-        h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Add").click();
-        h.run_steps(3);
+        open_list(&mut h);
         h.get_by_label("SewTalent").scroll_to_me();
         h.run_steps(10);
         h.get_by_label("SewTalent").click();

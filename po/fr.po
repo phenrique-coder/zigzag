@@ -763,10 +763,6 @@ msgstr "Cadre"
 msgid "Sewing Area"
 msgstr "Zone de broderie"
 
-#: src/studio/commands.rs src/studio/dock.rs
-msgid "Rotate Hoop"
-msgstr "Pivoter le cadre"
-
 #: src/studio/commands.rs
 msgid "Density Map"
 msgstr "Carte de densité"
@@ -782,6 +778,10 @@ msgstr "Connexions modifiables"
 #: src/studio/commands.rs
 msgid "Contextual Task Bar"
 msgstr "Barre des tâches contextuelle"
+
+#: src/studio/commands.rs src/studio/dock.rs
+msgid "Rotate Hoop"
+msgstr "Pivoter le cadre"
 
 #: src/studio/commands.rs
 msgid "Play Stitch-Out"
